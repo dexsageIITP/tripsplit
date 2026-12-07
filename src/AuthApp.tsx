@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ComponentProps, type FormEvent } from 'react'
+import { useCallback, useEffect, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { ArrowUpRight, Compass, LoaderCircle, LockKeyhole, Mail, Plus, Trash2, UsersRound, WalletCards } from 'lucide-react'
 import App, { AccountInfoMenu } from './App'
@@ -68,15 +68,38 @@ export default function AuthApp() {
     }
   }, [])
 
-  if (loading) return <LoadingScreen />
-  if (session) return <SignedInApp key={session.user.id} session={session} />
-  if (entryMode === 'demo') return <DemoExperience onExit={() => setEntryMode('home')} />
+  if (loading) return <WithGitHubLink><LoadingScreen /></WithGitHubLink>
+  if (session) return <WithGitHubLink><SignedInApp key={session.user.id} session={session} /></WithGitHubLink>
+  if (entryMode === 'demo') return <WithGitHubLink><DemoExperience onExit={() => setEntryMode('home')} /></WithGitHubLink>
   if (entryMode === 'usage') {
-    if (startupError) return <StatusScreen title="Could not start TripSplit" message={startupError} onBack={() => setEntryMode('home')} />
-    if (!isSupabaseConfigured || !supabase) return <SetupRequired onBack={() => setEntryMode('home')} />
-    return <AuthScreen onBack={() => setEntryMode('home')} />
+    if (startupError) return <WithGitHubLink><StatusScreen title="Could not start TripSplit" message={startupError} onBack={() => setEntryMode('home')} /></WithGitHubLink>
+    if (!isSupabaseConfigured || !supabase) return <WithGitHubLink><SetupRequired onBack={() => setEntryMode('home')} /></WithGitHubLink>
+    return <WithGitHubLink><AuthScreen onBack={() => setEntryMode('home')} /></WithGitHubLink>
   }
-  return <HomeScreen onDemo={() => setEntryMode('demo')} onUsage={() => setEntryMode('usage')} />
+  return <WithGitHubLink><HomeScreen onDemo={() => setEntryMode('demo')} onUsage={() => setEntryMode('usage')} /></WithGitHubLink>
+}
+
+function WithGitHubLink({ children }: { children: ReactNode }) {
+  return (
+    <>
+      {children}
+      <a
+        aria-label="Open TripSplit repository on GitHub"
+        className="github-repo-link"
+        href="https://github.com/dexsageIITP/tripsplit"
+        rel="noopener noreferrer"
+        target="_blank"
+        title="Open TripSplit repository on GitHub"
+      >
+        <svg aria-hidden="true" focusable="false" height="20" viewBox="0 0 24 24" width="20">
+          <path
+            d="M12 .5C5.65.5.5 5.65.5 12c0 5.1 3.3 9.43 7.87 10.96.58.11.79-.25.79-.56v-2.08c-3.22.7-3.9-1.37-3.9-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.26.73-1.55-2.57-.29-5.27-1.29-5.27-5.73 0-1.27.45-2.31 1.19-3.13-.12-.29-.52-1.48.11-3.08 0 0 .97-.31 3.17 1.19a11 11 0 0 1 5.78 0c2.2-1.5 3.17-1.19 3.17-1.19.63 1.6.23 2.79.11 3.08.74.82 1.19 1.86 1.19 3.13 0 4.45-2.71 5.44-5.29 5.72.42.37.79 1.09.79 2.2v3.25c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"
+            fill="currentColor"
+          />
+        </svg>
+      </a>
+    </>
+  )
 }
 
 function LoadingScreen() {
@@ -236,21 +259,6 @@ function AuthScreen({ onBack }: { onBack: () => void }) {
           {mode === 'login' ? 'New to TripSplit?' : 'Already have an account?'}
           <button onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setNotice('') }} type="button">{mode === 'login' ? 'Create account' : 'Sign in'}</button>
         </p>
-        <a
-          className="github-repo-link"
-          href="https://github.com/dexsageIITP/tripsplit"
-          aria-label="Open TripSplit repository on GitHub"
-          rel="noopener noreferrer"
-          target="_blank"
-          title="Open TripSplit repository on GitHub"
-        >
-          <svg aria-hidden="true" focusable="false" height="20" viewBox="0 0 24 24" width="20">
-            <path
-              d="M12 .5C5.65.5.5 5.65.5 12c0 5.1 3.3 9.43 7.87 10.96.58.11.79-.25.79-.56v-2.08c-3.22.7-3.9-1.37-3.9-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.26.73-1.55-2.57-.29-5.27-1.29-5.27-5.73 0-1.27.45-2.31 1.19-3.13-.12-.29-.52-1.48.11-3.08 0 0 .97-.31 3.17 1.19a11 11 0 0 1 5.78 0c2.2-1.5 3.17-1.19 3.17-1.19.63 1.6.23 2.79.11 3.08.74.82 1.19 1.86 1.19 3.13 0 4.45-2.71 5.44-5.29 5.72.42.37.79 1.09.79 2.2v3.25c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"
-              fill="currentColor"
-            />
-          </svg>
-        </a>
       </section>
     </div>
   )
