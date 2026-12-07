@@ -228,6 +228,20 @@
   padding: 2px;
 }
 
+.github-repo-link {
+  align-items: center;
+  color: #858298;
+  display: flex;
+  justify-content: center;
+  margin: 18px auto 0;
+  padding: 5px;
+  width: fit-content;
+}
+
+.github-repo-link:hover {
+  color: var(--brand-700);
+}
+
 .auth-notice {
   background: #edf8f1;
   border: 1px solid #d5efde;
