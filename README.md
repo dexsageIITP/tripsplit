@@ -86,6 +86,12 @@ Trip admins can also permanently delete their trip from **Your trips**. Deleting
 3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. The publishable/anon key is intended for browser use; **never use a service-role key**.
 4. In Supabase Authentication, enable email/password and the Google provider. Configure Google's OAuth client credentials and add the callback URL shown in Supabase to the Google OAuth client's authorized redirect URIs. Set Supabase's Site URL to `https://tripsplit-staj.vercel.app` and add `https://tripsplit-staj.vercel.app/**`, `http://localhost:5173/**`, and `http://127.0.0.1:5173/**` to the redirect allowlist. See the [Supabase Google sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls).
 
+#### Google sign-in troubleshooting
+
+- Keep the Google client ID and its matching client secret configured in Supabase's Google provider settings. Never commit or share the client secret; if it is exposed, rotate it and update Supabase.
+- If Supabase reports `Unable to exchange external code`, check that the client ID and secret belong to the same current Google OAuth client, then save the provider settings again.
+- While Google's consent screen is in Testing, add each account that needs to sign in as a test user in Google Auth Platform.
+
 ### Run locally
 
 ```sh
