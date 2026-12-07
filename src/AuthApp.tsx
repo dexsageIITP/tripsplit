@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState, type ComponentProps, type FormEvent }
 import type { Session } from '@supabase/supabase-js'
 import { ArrowUpRight, Compass, LoaderCircle, LockKeyhole, Mail, Plus, Trash2, UsersRound, WalletCards } from 'lucide-react'
 import App, { AccountInfoMenu } from './App'
+import DemoExperience from './DemoExperience'
 import type { JoinRequestRow } from './lib/database.types'
 import {
   addTripExpense,
@@ -22,6 +23,7 @@ import {
 import { normalizeUpiId } from './lib/upi'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './auth.css'
+import './demo.css'
 
 interface MyJoinRequest extends JoinRequestRow {
   tripName: string
@@ -43,8 +45,9 @@ function futureDate(days: number) {
 
 export default function AuthApp() {
   const [session, setSession] = useState<Session | null>(null)
-  const [loading, setLoading] = useState(true)
+  const [loading, setLoading] = useState(Boolean(supabase))
   const [startupError, setStartupError] = useState('')
+  const [entryMode, setEntryMode] = useState<'home' | 'demo' | 'usage'>('home')
 
   useEffect(() => {
     if (!supabase) return
@@ -66,26 +69,31 @@ export default function AuthApp() {
     }
   }, [])
 
-  if (!isSupabaseConfigured || !supabase) return <SetupRequired />
   if (loading) return <LoadingScreen />
-  if (startupError) return <StatusScreen title="Could not start TripSplit" message={startupError} />
-  if (!session) return <AuthScreen />
-  return <SignedInApp key={session.user.id} session={session} />
+  if (session) return <SignedInApp key={session.user.id} session={session} />
+  if (entryMode === 'demo') return <DemoExperience onExit={() => setEntryMode('home')} />
+  if (entryMode === 'usage') {
+    if (startupError) return <StatusScreen title="Could not start TripSplit" message={startupError} onBack={() => setEntryMode('home')} />
+    if (!isSupabaseConfigured || !supabase) return <SetupRequired onBack={() => setEntryMode('home')} />
+    return <AuthScreen onBack={() => setEntryMode('home')} />
+  }
+  return <HomeScreen onDemo={() => setEntryMode('demo')} onUsage={() => setEntryMode('usage')} />
 }
 
 function LoadingScreen() {
   return <div className="auth-page"><div className="auth-loading"><LoaderCircle className="spin" size={25} /> Loading TripSplit…</div></div>
 }
 
-function StatusScreen({ title, message }: { title: string; message: string }) {
-  return <div className="auth-page"><div className="setup-card"><Brand /><h1>{title}</h1><p className="setup-copy">{message}</p></div></div>
+function StatusScreen({ title, message, onBack }: { title: string; message: string; onBack: () => void }) {
+  return <div className="auth-page"><div className="setup-card"><Brand /><button className="auth-back" onClick={onBack} type="button">← Back to options</button><h1>{title}</h1><p className="setup-copy">{message}</p></div></div>
 }
 
-function SetupRequired() {
+function SetupRequired({ onBack }: { onBack: () => void }) {
   return (
     <div className="auth-page">
       <section className="setup-card">
         <Brand />
+        <button className="auth-back" onClick={onBack} type="button">← Back to options</button>
         <div className="auth-eyebrow"><LockKeyhole size={14} /> PRIVATE TRIPS, TOGETHER</div>
         <h1>Connect your Supabase project</h1>
         <p className="setup-copy">Copy <strong>.env.example</strong> to <strong>.env.local</strong>, add your Supabase project values, and restart the dev server to enable accounts and shared trips.</p>
@@ -105,7 +113,38 @@ function Brand() {
   )
 }
 
-function AuthScreen() {
+function HomeScreen({ onDemo, onUsage }: { onDemo: () => void; onUsage: () => void }) {
+  return (
+    <div className="auth-page">
+      <section className="home-card">
+        <Brand />
+        <div className="auth-eyebrow"><Compass size={14} /> YOUR ADVENTURE, AT A GLANCE</div>
+        <h1>Travel together.<br />Settle simply.</h1>
+        <p className="home-subtitle">Choose how you’d like to explore TripSplit.</p>
+        <div className="mode-choice-grid">
+          <button className="mode-choice demo-choice" onClick={onDemo} type="button">
+            <span className="mode-choice-icon"><Compass size={21} /></span>
+            <span className="mode-choice-copy">
+              <strong>Demonstration mode</strong>
+              <small>Explore a sample Rajasthan trip and Day 6 summary. No account needed; sample edits are disabled and payment actions are simulated.</small>
+            </span>
+            <ArrowUpRight size={18} />
+          </button>
+          <button className="mode-choice usage-choice" onClick={onUsage} type="button">
+            <span className="mode-choice-icon"><UsersRound size={21} /></span>
+            <span className="mode-choice-copy">
+              <strong>Usage mode</strong>
+              <small>Sign in or create an account to manage your own trips and expenses.</small>
+            </span>
+            <ArrowUpRight size={18} />
+          </button>
+        </div>
+      </section>
+    </div>
+  )
+}
+
+function AuthScreen({ onBack }: { onBack: () => void }) {
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [name, setName] = useState('')
   const [upiId, setUpiId] = useState('')
@@ -163,6 +202,7 @@ function AuthScreen() {
     <div className="auth-page">
       <section className="auth-card">
         <Brand />
+        <button className="auth-back" onClick={onBack} type="button">← Back to options</button>
         <div className="auth-eyebrow"><Compass size={14} /> YOUR ADVENTURE, AT A GLANCE</div>
         <h1>{mode === 'login' ? 'Welcome back.' : 'Make room for more.'}</h1>
         <p className="auth-subtitle">{mode === 'login' ? 'Sign in to pick up where your crew left off.' : 'Create an account to start sharing trips.'}</p>

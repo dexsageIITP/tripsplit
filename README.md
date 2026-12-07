@@ -14,6 +14,13 @@ Plan a trip together, keep shared expenses organized, and see who owes what.
 - **Track balances and suggested settlements.** TripSplit divides each expense equally among members who were part of the trip on that expense's date, then calculates the net balances.
 - **Track settlement confirmations.** The payer can report a transfer as sent, or the recipient can mark an incoming suggested transfer as received. Confirmed payments reduce the outstanding balance.
 - **Use the app on mobile or desktop.** The navigation and page layout adapt to smaller screens.
+- **Explore a public demonstration.** The read-only Rajasthan sample shows route planning, expenses, late-joiner handling, balances, and a Day 6 spending summary without creating an account.
+
+### Demonstration mode
+
+Choose **Demonstration mode** on the home page to explore a sample Rajasthan trip. The displayed `gdg@iitp.ac.in` profile is illustrative only; it is not a real TripSplit account and does not have a password. Demo data is built in the browser; trip editing and invitations are disabled. As the sample admin and recipient, Aman can simulate marking incoming transfers as received; no UPI app, bank, payment provider, or database is contacted. The sample includes a hotel booking, Jaipur dinner, a Day 4 scooter rental, Neha joining on Day 4, route stops including Ajmer, and a Day 6 summary with spending charts and suggested settlements. The local place and food notes are examples, not live AI recommendations.
+
+Choose **Usage mode** to sign in or create an account and work with your real trips.
 
 ## How to use TripSplit
 
