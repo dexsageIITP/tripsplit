@@ -1,0 +1,460 @@
+import { useCallback, useEffect, useState, type ComponentProps, type FormEvent } from 'react'
+import type { Session } from '@supabase/supabase-js'
+import { ArrowUpRight, Compass, LoaderCircle, LockKeyhole, Mail, Plus, UsersRound, WalletCards } from 'lucide-react'
+import App from './App'
+import type { JoinRequestRow, TripRow } from './lib/database.types'
+import {
+  addTripExpense,
+  addTripStop,
+  createTrip,
+  loadMyTrips,
+  loadTripWorkspace,
+  requestToJoin,
+  reviewJoinRequest,
+  type TripWorkspace,
+} from './lib/trips'
+import { isSupabaseConfigured, supabase } from './lib/supabase'
+import './auth.css'
+
+interface MyJoinRequest extends JoinRequestRow {
+  tripName: string
+}
+
+function messageFrom(error: unknown) {
+  return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
+}
+
+function todayString() {
+  return new Date().toISOString().slice(0, 10)
+}
+
+function futureDate(days: number) {
+  const date = new Date()
+  date.setDate(date.getDate() + days)
+  return date.toISOString().slice(0, 10)
+}
+
+export default function AuthApp() {
+  const [session, setSession] = useState<Session | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [startupError, setStartupError] = useState('')
+
+  useEffect(() => {
+    if (!supabase) return
+
+    let active = true
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+      setSession(nextSession)
+    })
+    void supabase.auth.getSession().then(({ data, error }) => {
+      if (!active) return
+      if (error) setStartupError(error.message)
+      setSession(data.session)
+      setLoading(false)
+    })
+
+    return () => {
+      active = false
+      subscription.unsubscribe()
+    }
+  }, [])
+
+  if (!isSupabaseConfigured || !supabase) return <SetupRequired />
+  if (loading) return <LoadingScreen />
+  if (startupError) return <StatusScreen title="Could not start TripSplit" message={startupError} />
+  if (!session) return <AuthScreen />
+  return <SignedInApp key={session.user.id} session={session} />
+}
+
+function LoadingScreen() {
+  return <div className="auth-page"><div className="auth-loading"><LoaderCircle className="spin" size={25} /> Loading TripSplit…</div></div>
+}
+
+function StatusScreen({ title, message }: { title: string; message: string }) {
+  return <div className="auth-page"><div className="setup-card"><Brand /><h1>{title}</h1><p className="setup-copy">{message}</p></div></div>
+}
+
+function SetupRequired() {
+  return (
+    <div className="auth-page">
+      <section className="setup-card">
+        <Brand />
+        <div className="auth-eyebrow"><LockKeyhole size={14} /> PRIVATE TRIPS, TOGETHER</div>
+        <h1>Connect your Supabase project</h1>
+        <p className="setup-copy">Copy <strong>.env.example</strong> to <strong>.env.local</strong>, add your Supabase project values, and restart the dev server to enable accounts and shared trips.</p>
+        <pre><code>{'VITE_SUPABASE_URL=https://your-project.supabase.co\nVITE_SUPABASE_ANON_KEY=your-public-anon-key'}</code></pre>
+        <p className="setup-note">Run the SQL migration in <strong>supabase/migrations</strong> in your Supabase SQL Editor. Never put a service-role key in the website.</p>
+      </section>
+    </div>
+  )
+}
+
+function Brand() {
+  return (
+    <a className="brand auth-brand" href="#" aria-label="TripSplit">
+      <span className="brand-mark"><WalletCards size={21} strokeWidth={2.2} /></span>
+      <span>trip<span className="brand-light">split</span></span>
+    </a>
+  )
+}
+
+function AuthScreen() {
+  const [mode, setMode] = useState<'login' | 'signup'>('login')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [password, setPassword] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!supabase) return
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      if (mode === 'signup') {
+        const { data, error: signUpError } = await supabase.auth.signUp({
+          email: email.trim(),
+          password,
+          options: { data: { full_name: name.trim() } },
+        })
+        if (signUpError) throw signUpError
+        if (!data.session) setNotice('Check your email to confirm your account, then come back here to sign in.')
+      } else {
+        const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password })
+        if (signInError) throw signInError
+      }
+    } catch (caught) {
+      setError(messageFrom(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="auth-page">
+      <section className="auth-card">
+        <Brand />
+        <div className="auth-eyebrow"><Compass size={14} /> YOUR ADVENTURE, AT A GLANCE</div>
+        <h1>{mode === 'login' ? 'Welcome back.' : 'Make room for more.'}</h1>
+        <p className="auth-subtitle">{mode === 'login' ? 'Sign in to pick up where your crew left off.' : 'Create an account to start sharing trips.'}</p>
+        <form className="auth-form" onSubmit={(event) => void submit(event)}>
+          {mode === 'signup' && (
+            <label className="auth-field"><span>Your name</span><input autoComplete="name" minLength={2} onChange={(event) => setName(event.target.value)} placeholder="e.g. Aman Verma" required value={name} /></label>
+          )}
+          <label className="auth-field"><span>Email address</span><span className="auth-input-wrap"><Mail size={16} /><input autoComplete="email" onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required type="email" value={email} /></span></label>
+          <label className="auth-field"><span>Password</span><span className="auth-input-wrap"><LockKeyhole size={16} /><input autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" required type="password" value={password} /></span></label>
+          {error && <p className="form-error" role="alert">{error}</p>}
+          {notice && <p className="auth-notice" role="status">{notice}</p>}
+          <button className="primary-button auth-submit" disabled={busy} type="submit">{busy ? <LoaderCircle className="spin" size={17} /> : null}{mode === 'login' ? 'Sign in' : 'Create account'}<ArrowUpRight size={16} /></button>
+        </form>
+        <p className="auth-switch">
+          {mode === 'login' ? 'New to TripSplit?' : 'Already have an account?'}
+          <button onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setNotice('') }} type="button">{mode === 'login' ? 'Create account' : 'Sign in'}</button>
+        </p>
+      </section>
+    </div>
+  )
+}
+
+function SignedInApp({ session }: { session: Session }) {
+  const [trips, setTrips] = useState<TripRow[]>([])
+  const [requests, setRequests] = useState<MyJoinRequest[]>([])
+  const [selectedTripId, setSelectedTripId] = useState('')
+  const [workspace, setWorkspace] = useState<TripWorkspace | null>(null)
+  const [loading, setLoading] = useState(true)
+  const [refreshing, setRefreshing] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  const user = session.user
+
+  const refreshTrips = useCallback(async () => {
+    if (!supabase) return
+    try {
+      const [tripRows, requestRows] = await Promise.all([
+        loadMyTrips(user.id),
+        supabase.from('trip_join_requests').select('*').eq('user_id', user.id).order('requested_at', { ascending: false }),
+      ])
+      if (requestRows.error) throw requestRows.error
+      const pendingRequests = requestRows.data ?? []
+      const requestTripIds = [...new Set(pendingRequests.map((request) => request.trip_id))]
+      const requestTrips = requestTripIds.length
+        ? await supabase.from('trips').select('id, name').in('id', requestTripIds)
+        : { data: [], error: null }
+      if (requestTrips.error) throw requestTrips.error
+      const tripNames = new Map((requestTrips.data ?? []).map((trip) => [trip.id, trip.name]))
+      setTrips(tripRows)
+      setRequests(pendingRequests.map((request) => ({ ...request, tripName: tripNames.get(request.trip_id) ?? 'Trip' })))
+      if (selectedTripId && !tripRows.some((trip) => trip.id === selectedTripId)) setSelectedTripId('')
+      setError('')
+    } catch (caught) {
+      setError(messageFrom(caught))
+    } finally {
+      setLoading(false)
+    }
+  }, [selectedTripId, user.id])
+
+  const refreshWorkspace = useCallback(async () => {
+    if (!selectedTripId) return
+    setRefreshing(true)
+    try {
+      setWorkspace(await loadTripWorkspace(selectedTripId))
+      setError('')
+    } catch (caught) {
+      setError(messageFrom(caught))
+      setWorkspace(null)
+    } finally {
+      setRefreshing(false)
+      setLoading(false)
+    }
+  }, [selectedTripId])
+
+  useEffect(() => {
+    void refreshTrips()
+  }, [refreshTrips])
+
+  useEffect(() => {
+    if (!supabase || !selectedTripId) return
+    const channel = supabase
+      .channel(`trip-workspace-${selectedTripId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_members', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_join_requests', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_stops', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_expenses', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
+      .subscribe()
+    return () => { void supabase?.removeChannel(channel) }
+  }, [refreshWorkspace, selectedTripId])
+
+  useEffect(() => {
+    if (!supabase) return
+    const channel = supabase
+      .channel(`trip-membership-${user.id}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_members', filter: `user_id=eq.${user.id}` }, () => {
+        void refreshTrips()
+      })
+      .subscribe()
+    return () => { void supabase?.removeChannel(channel) }
+  }, [refreshTrips, user.id])
+
+  async function handleSignOut() {
+    if (!supabase) throw new Error('Supabase is not configured.')
+    const { error: signOutError } = await supabase.auth.signOut()
+    if (signOutError) throw signOutError
+  }
+
+  async function handleCreateTrip(name: string, startsOn: string, endsOn: string) {
+    const id = await createTrip(name, startsOn, endsOn)
+    setNotice('Trip created. Share its group code from the People tab.')
+    await refreshTrips()
+    await selectTrip(id)
+  }
+
+  async function handleJoin(code: string) {
+    await requestToJoin(code)
+    setNotice('Request sent. A trip admin must approve it before you can access the trip.')
+    await refreshTrips()
+  }
+
+  async function handleAddExpense(expense: Parameters<NonNullable<ComponentProps<typeof App>['onAddExpense']>>[0]) {
+    await addTripExpense(workspace!.trip.id, {
+      p_title: expense.title,
+      p_amount_minor: expense.amountMinor,
+      p_paid_by_user_id: expense.paidBy,
+      p_spent_on: expense.spentOn,
+      p_category: expense.category,
+      p_splits: expense.splits.map((split) => ({ user_id: split.memberId, share_minor: split.shareMinor })),
+    })
+    await refreshWorkspace()
+  }
+
+  async function handleAddStop(stop: Parameters<NonNullable<ComponentProps<typeof App>['onAddStop']>>[0]) {
+    await addTripStop(workspace!.trip.id, {
+      p_city: stop.city,
+      p_detail: stop.detail,
+      p_visit_date: stop.visitDate,
+      p_transport: stop.transport,
+      p_duration: stop.duration,
+      p_icon: '📍',
+      p_latitude: stop.latitude,
+      p_longitude: stop.longitude,
+    })
+    await refreshWorkspace()
+  }
+
+  async function handleReviewRequest(requestId: string, approve: boolean) {
+    await reviewJoinRequest(requestId, approve)
+    await Promise.all([refreshWorkspace(), refreshTrips()])
+  }
+
+  function changeTrip() {
+    setWorkspace(null)
+    setSelectedTripId('')
+    setNotice('')
+  }
+
+  async function selectTrip(tripId: string) {
+    setWorkspace(null)
+    setSelectedTripId(tripId)
+    setLoading(true)
+    setError('')
+    try {
+      setWorkspace(await loadTripWorkspace(tripId))
+    } catch (caught) {
+      setError(messageFrom(caught))
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  if (selectedTripId && error && !workspace) {
+    return (
+      <div className="auth-page">
+        <section className="setup-card">
+          <Brand />
+          <h1>Could not load this trip</h1>
+          <p className="setup-copy">{error}</p>
+          <div className="trip-error-actions">
+            <button className="primary-button" onClick={() => void refreshWorkspace()} type="button">Try again</button>
+            <button className="text-button" onClick={changeTrip} type="button">Back to trips</button>
+          </div>
+        </section>
+      </div>
+    )
+  }
+  if ((loading && trips.length === 0 && !workspace) || (selectedTripId && !workspace)) return <LoadingScreen />
+  if (workspace) {
+    return (
+      <App
+        user={user}
+        workspace={workspace}
+        onChangeTrip={changeTrip}
+        onSignOut={handleSignOut}
+        onRefresh={refreshWorkspace}
+        onAddExpense={handleAddExpense}
+        onAddStop={handleAddStop}
+        onReviewRequest={handleReviewRequest}
+        refreshing={refreshing}
+      />
+    )
+  }
+  return (
+    <TripPicker
+      userName={user.user_metadata.full_name || user.email || 'Traveler'}
+      trips={trips}
+      requests={requests}
+      error={error}
+      notice={notice}
+      onSelect={(tripId) => { void selectTrip(tripId) }}
+      onCreateTrip={handleCreateTrip}
+      onJoin={handleJoin}
+      onSignOut={() => { void handleSignOut().catch((caught: unknown) => setError(messageFrom(caught))) }}
+      onRefresh={() => void refreshTrips()}
+    />
+  )
+}
+
+function TripPicker({
+  userName,
+  trips,
+  requests,
+  error,
+  notice,
+  onSelect,
+  onCreateTrip,
+  onJoin,
+  onSignOut,
+  onRefresh,
+}: {
+  userName: string
+  trips: TripRow[]
+  requests: MyJoinRequest[]
+  error: string
+  notice: string
+  onSelect: (tripId: string) => void
+  onCreateTrip: (name: string, startsOn: string, endsOn: string) => Promise<void>
+  onJoin: (code: string) => Promise<void>
+  onSignOut: () => void
+  onRefresh: () => void
+}) {
+  const [name, setName] = useState('')
+  const [startsOn, setStartsOn] = useState(todayString())
+  const [endsOn, setEndsOn] = useState(futureDate(3))
+  const [code, setCode] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [formError, setFormError] = useState('')
+
+  async function runAction(action: () => Promise<void>) {
+    setBusy(true)
+    setFormError('')
+    try {
+      await action()
+    } catch (caught) {
+      setFormError(messageFrom(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <div className="picker-page">
+      <header className="picker-topbar"><Brand /><div><span>Hi, {userName}</span><button className="text-button" onClick={onSignOut} type="button">Sign out</button></div></header>
+      <main className="picker-content">
+        <div className="auth-eyebrow"><Compass size={14} /> TRAVEL TOGETHER, SETTLE SIMPLY</div>
+        <h1>Your trips<span className="title-period">.</span></h1>
+        <p className="auth-subtitle">Create a trip or join a crew with their group code.</p>
+        {error && <p className="form-error picker-message" role="alert">{error}<button onClick={onRefresh} type="button">Retry</button></p>}
+        {notice && <p className="auth-notice picker-message" role="status">{notice}</p>}
+        {trips.length > 0 && (
+          <section className="my-trips">
+            {trips.map((trip) => (
+              <button className="trip-choice" key={trip.id} onClick={() => onSelect(trip.id)} type="button">
+                <span className="trip-choice-icon"><Compass size={19} /></span>
+                <span><strong>{trip.name}</strong><small>{shortPickerDate(trip.starts_on)} – {shortPickerDate(trip.ends_on)}</small></span>
+                <ArrowUpRight size={17} />
+              </button>
+            ))}
+          </section>
+        )}
+        {requests.length > 0 && (
+          <section className="my-requests">
+            <h2>Join requests</h2>
+            {requests.map((request) => <div className="my-request-row" key={request.id}><span>{request.tripName}</span><strong className={`request-status ${request.status}`}>{request.status}</strong></div>)}
+          </section>
+        )}
+        <div className="picker-grid">
+          <form className="picker-card" onSubmit={(event) => {
+            event.preventDefault()
+            void runAction(async () => onCreateTrip(name, startsOn, endsOn))
+          }}>
+            <div className="picker-card-icon"><Plus size={18} /></div>
+            <h2>Create a trip</h2>
+            <p>You’ll be the admin and can approve people joining with your group code.</p>
+            <label className="auth-field"><span>Trip name</span><input maxLength={80} minLength={2} onChange={(event) => setName(event.target.value)} placeholder="e.g. Rajasthan trip" required value={name} /></label>
+            <div className="form-two-col">
+              <label className="auth-field"><span>Starts</span><input onChange={(event) => setStartsOn(event.target.value)} required type="date" value={startsOn} /></label>
+              <label className="auth-field"><span>Ends</span><input min={startsOn} onChange={(event) => setEndsOn(event.target.value)} required type="date" value={endsOn} /></label>
+            </div>
+            <button className="primary-button picker-submit" disabled={busy} type="submit">{busy ? 'Creating…' : 'Create trip'}<ArrowUpRight size={15} /></button>
+          </form>
+          <form className="picker-card" onSubmit={(event) => {
+            event.preventDefault()
+            void runAction(async () => onJoin(code.trim()))
+          }}>
+            <div className="picker-card-icon join"><UsersRound size={18} /></div>
+            <h2>Join a trip</h2>
+            <p>Enter the group code shared by a trip member. An admin must approve your request.</p>
+            <label className="auth-field"><span>Group code</span><input autoCapitalize="characters" maxLength={10} minLength={6} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="e.g. 4F8A21C0DD" required value={code} /></label>
+            <button className="primary-button picker-submit" disabled={busy} type="submit">{busy ? 'Sending…' : 'Request to join'}<ArrowUpRight size={15} /></button>
+          </form>
+        </div>
+        {formError && <p className="form-error picker-message" role="alert">{formError}</p>}
+      </main>
+    </div>
+  )
+}
+
+function shortPickerDate(date: string) {
+  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${date}T12:00:00`))
+}
