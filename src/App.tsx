@@ -122,6 +122,7 @@ export interface TripDashboardProps {
   }) => Promise<void>
   onUpdateUpiId: (upiId: string | null) => Promise<void>
   onReportPayment: (payeeUserId: string, amountMinor: number) => Promise<void>
+  onMarkPaymentReceived: (payerUserId: string, amountMinor: number) => Promise<void>
   onRespondToPayment: (paymentId: string, confirm: boolean) => Promise<void>
   onReviewRequest: (requestId: string, approve: boolean) => Promise<void>
   refreshing: boolean
@@ -137,6 +138,7 @@ function App({
   onAddStop,
   onUpdateUpiId,
   onReportPayment,
+  onMarkPaymentReceived,
   onRespondToPayment,
   onReviewRequest,
   refreshing,
@@ -409,6 +411,7 @@ function App({
                   userId={user.id}
                   tripName={workspace.trip.name}
                   onReportPayment={onReportPayment}
+                  onMarkPaymentReceived={onMarkPaymentReceived}
                   onRespondToPayment={onRespondToPayment}
                 />
               )}
@@ -788,6 +791,7 @@ function BalancePanel({
   userId,
   tripName,
   onReportPayment,
+  onMarkPaymentReceived,
   onRespondToPayment,
 }: {
   balances: ReturnType<typeof computeBalances>
@@ -797,6 +801,7 @@ function BalancePanel({
   userId: string
   tripName: string
   onReportPayment: (payeeUserId: string, amountMinor: number) => Promise<void>
+  onMarkPaymentReceived: (payerUserId: string, amountMinor: number) => Promise<void>
   onRespondToPayment: (paymentId: string, confirm: boolean) => Promise<void>
 }) {
   const [paymentError, setPaymentError] = useState('')
@@ -832,10 +837,12 @@ function BalancePanel({
           const from = members.find((member) => member.id === transfer.from)
           const to = members.find((member) => member.id === transfer.to)
           const canPay = transfer.from === userId
+          const canReceive = transfer.to === userId
           const pendingPayment = payments.find((payment) =>
             payment.status === 'pending'
             && payment.payer_user_id === transfer.from
             && payment.payee_user_id === transfer.to)
+          const receiveActionId = `receive-${transfer.from}-${transfer.to}`
           const paymentUrl = canPay && to?.upiId
             ? buildUpiPaymentUrl({
               payeeUpiId: to.upiId,
@@ -848,9 +855,35 @@ function BalancePanel({
             <div className="plan-transfer" key={`${transfer.from}-${transfer.to}`}>
               <span>{from?.name.split(' ')[0]} pays {to?.name.split(' ')[0]}</span>
               <strong>{formatMoney(transfer.amountMinor)}</strong>
-              {pendingPayment
-                ? <span className="payment-pending">Waiting for {to?.name.split(' ')[0] ?? 'recipient'} to confirm</span>
-                : canPay && (
+              {pendingPayment ? (
+                canReceive ? (
+                  <button
+                    className="payment-action-button"
+                    disabled={busyPaymentId === receiveActionId}
+                    onClick={() => void runPaymentAction(
+                      receiveActionId,
+                      () => onRespondToPayment(pendingPayment.id, true),
+                    )}
+                    type="button"
+                  >
+                    {busyPaymentId === receiveActionId ? 'Saving…' : 'Confirm received'}
+                  </button>
+                ) : (
+                  <span className="payment-pending">Waiting for {to?.name.split(' ')[0] ?? 'recipient'} to confirm</span>
+                )
+              ) : canReceive ? (
+                <button
+                  className="payment-action-button"
+                  disabled={busyPaymentId === receiveActionId}
+                  onClick={() => void runPaymentAction(
+                    receiveActionId,
+                    () => onMarkPaymentReceived(transfer.from, transfer.amountMinor),
+                  )}
+                  type="button"
+                >
+                  {busyPaymentId === receiveActionId ? 'Saving…' : 'Mark received'}
+                </button>
+              ) : canPay ? (
                   <>
                     {paymentUrl
                       ? <a className="pay-now-button" href={paymentUrl}>Pay now <ArrowUpRight size={14} /></a>
@@ -867,12 +900,15 @@ function BalancePanel({
                       {busyPaymentId === `report-${transfer.from}-${transfer.to}` ? 'Saving…' : 'I’ve paid'}
                     </button>
                   </>
-                )}
+              ) : null}
             </div>
           )
         })}
         {transfers.some((transfer) => transfer.from === userId) && (
           <p className="payment-disclaimer">Pay now opens a UPI app with the amount filled in. After you send it, select “I’ve paid”; the recipient must confirm it before balances update. TripSplit does not verify bank transactions.</p>
+        )}
+        {transfers.some((transfer) => transfer.to === userId) && (
+          <p className="payment-disclaimer">Mark a transfer received only after checking your UPI app or bank. This manual confirmation updates the group balance; TripSplit cannot verify the transaction.</p>
         )}
       </div>
       {paymentError && <p className="form-error payment-error" role="alert">{paymentError}</p>}

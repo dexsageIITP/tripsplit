@@ -141,6 +141,10 @@ export interface Database {
         Args: { p_trip_id: string; p_payee_user_id: string; p_amount_minor: number }
         Returns: string
       }
+      record_received_trip_payment: {
+        Args: { p_trip_id: string; p_payer_user_id: string; p_amount_minor: number }
+        Returns: string
+      }
       respond_to_trip_payment: {
         Args: { p_payment_id: string; p_confirm: boolean }
         Returns: undefined

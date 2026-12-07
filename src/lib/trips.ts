@@ -212,6 +212,15 @@ export async function createTripPayment(tripId: string, payeeUserId: string, amo
   }))
 }
 
+export async function recordReceivedTripPayment(tripId: string, payerUserId: string, amountMinor: number) {
+  const client = requireSupabase()
+  return unwrap(await client.rpc('record_received_trip_payment', {
+    p_trip_id: tripId,
+    p_payer_user_id: payerUserId,
+    p_amount_minor: amountMinor,
+  }))
+}
+
 export async function respondToTripPayment(paymentId: string, confirm: boolean) {
   const client = requireSupabase()
   const { error } = await client.rpc('respond_to_trip_payment', {

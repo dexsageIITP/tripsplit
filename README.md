@@ -12,7 +12,7 @@ Plan a trip together, keep shared expenses organized, and see who owes what.
 - **See your route on a map.** Choose a location on the map when adding a stop, or enter its coordinates. Map tiles come from OpenStreetMap and need an internet connection.
 - **Record shared expenses** in Indian rupees, choose who paid, and categorize each expense.
 - **Track balances and suggested settlements.** TripSplit divides each expense equally among members who were part of the trip on that expense's date, then calculates the net balances.
-- **Track settlement confirmations.** A payer can open a UPI link, report that they sent the transfer, and ask the recipient to confirm it. Confirmed payments reduce the outstanding balance.
+- **Track settlement confirmations.** The payer can report a transfer as sent, or the recipient can mark an incoming suggested transfer as received. Confirmed payments reduce the outstanding balance.
 - **Use the app on mobile or desktop.** The navigation and page layout adapt to smaller screens.
 
 ## How to use TripSplit
@@ -49,7 +49,7 @@ Expenses are split equally among the members whose trip membership covers the ex
 
 ### 5. Check balances and settle up
 
-Open **Balances** to see how much each person paid, their share, and the suggested transfers that settle the group's net balances. If you owe a member with a saved UPI ID, select **Pay now** to open a compatible UPI app with the payee and amount prefilled. After sending the transfer, select **I've paid**. The recipient can confirm it or mark it as not received. Only confirmed payments reduce the suggested balances.
+Open **Balances** to see how much each person paid, their share, and the suggested transfers that settle the group's net balances. If you owe a member with a saved UPI ID, select **Pay now** to open a compatible UPI app with the payee and amount prefilled. After sending the transfer, select **I've paid**. The recipient can confirm it or mark it as not received. A recipient can also select **Mark received** on an incoming suggested transfer without waiting for the payer to report it. Only confirmed payments reduce the suggested balances.
 
 Payment tracking is manual: TripSplit does not process payments or independently verify bank/UPI transactions. A recipient's confirmation is a record of what they report, not a payment-provider receipt. If **UPI ID not added** appears, ask that person to add their UPI ID in **People**.
 
@@ -82,6 +82,7 @@ Trip admins can also permanently delete their trip from **Your trips**. Deleting
    - [`20261207132000_trip_delete.sql`](./supabase/migrations/20261207132000_trip_delete.sql)
    - [`20261207133000_upi_payment_links.sql`](./supabase/migrations/20261207133000_upi_payment_links.sql)
    - [`20261207140000_trip_payment_tracking.sql`](./supabase/migrations/20261207140000_trip_payment_tracking.sql)
+   - [`20261207141000_receiver_payment_confirmation.sql`](./supabase/migrations/20261207141000_receiver_payment_confirmation.sql)
 3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. The publishable/anon key is intended for browser use; **never use a service-role key**.
 4. In Supabase Authentication settings, enable email/password and configure the site URL and redirect URLs for local development and the deployed domain. Email confirmation may need to be completed before the first sign-in.
 

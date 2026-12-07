@@ -11,6 +11,7 @@ import {
   deleteTrip,
   loadMyTrips,
   loadTripWorkspace,
+  recordReceivedTripPayment,
   requestToJoin,
   reviewJoinRequest,
   respondToTripPayment,
@@ -309,6 +310,11 @@ function SignedInApp({ session }: { session: Session }) {
     await refreshWorkspace()
   }
 
+  async function handleMarkPaymentReceived(payerUserId: string, amountMinor: number) {
+    await recordReceivedTripPayment(workspace!.trip.id, payerUserId, amountMinor)
+    await refreshWorkspace()
+  }
+
   async function handleRespondToPayment(paymentId: string, confirm: boolean) {
     await respondToTripPayment(paymentId, confirm)
     await refreshWorkspace()
@@ -371,6 +377,7 @@ function SignedInApp({ session }: { session: Session }) {
         onAddExpense={handleAddExpense}
         onAddStop={handleAddStop}
         onReportPayment={handleReportPayment}
+        onMarkPaymentReceived={handleMarkPaymentReceived}
         onRespondToPayment={handleRespondToPayment}
         onUpdateUpiId={handleUpdateUpiId}
         onReviewRequest={handleReviewRequest}
