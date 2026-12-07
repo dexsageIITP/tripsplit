@@ -36,7 +36,7 @@ import {
   type Transfer,
 } from './lib/money'
 import { findPendingTripPayment } from './lib/payment-status'
-import { buildUpiPaymentUrl, normalizeUpiId } from './lib/upi'
+import { normalizeUpiId } from './lib/upi'
 import type { TripPayment, TripWorkspace } from './lib/trips'
 import './App.css'
 
@@ -480,7 +480,6 @@ function App({
                   members={members}
                   payments={activePayments}
                   userId={user.id}
-                  tripName={workspace.trip.name}
                   onReportPayment={onReportPayment}
                   onRespondToPayment={respondToPayment}
                   onDemoPaymentAction={simulateDemoPayment}
@@ -862,7 +861,6 @@ function BalancePanel({
   members,
   payments,
   userId,
-  tripName,
   onReportPayment,
   onRespondToPayment,
   onDemoPaymentAction,
@@ -873,7 +871,6 @@ function BalancePanel({
   members: Member[]
   payments: TripPayment[]
   userId: string
-  tripName: string
   onReportPayment: (payeeUserId: string, amountMinor: number) => Promise<void>
   onRespondToPayment: (paymentId: string, confirm: boolean) => Promise<void>
   onDemoPaymentAction: (transfer: Transfer) => void
@@ -881,6 +878,20 @@ function BalancePanel({
 }) {
   const [paymentError, setPaymentError] = useState('')
   const [busyPaymentId, setBusyPaymentId] = useState('')
+  const [copiedUpiId, setCopiedUpiId] = useState('')
+
+  async function copyUpiId(memberId: string, upiId: string) {
+    try {
+      await navigator.clipboard.writeText(upiId)
+      setCopiedUpiId(memberId)
+      setPaymentError('')
+      window.setTimeout(() => {
+        setCopiedUpiId((current) => current === memberId ? '' : current)
+      }, 2000)
+    } catch {
+      setPaymentError('Could not copy the UPI ID. You can find it in People and copy it manually.')
+    }
+  }
 
   async function runPaymentAction(id: string, action: () => Promise<void>) {
     setPaymentError('')
@@ -915,14 +926,7 @@ function BalancePanel({
           const canReceive = transfer.to === userId
           const pendingPayment = findPendingTripPayment(payments, transfer.from, transfer.to)
           const receiveActionId = `receive-${transfer.from}-${transfer.to}`
-          const paymentUrl = canPay && to?.upiId
-            ? buildUpiPaymentUrl({
-              payeeUpiId: to.upiId,
-              payeeName: to.name,
-              amountMinor: transfer.amountMinor,
-              tripName,
-            })
-            : null
+          const payeeUpiId = to?.upiId
           return (
             <div className="plan-transfer" key={`${transfer.from}-${transfer.to}`}>
               <span>{from?.name.split(' ')[0]} pays {to?.name.split(' ')[0]}</span>
@@ -991,8 +995,17 @@ function BalancePanel({
                 </span>
               ) : canPay ? (
                   <>
-                    {paymentUrl
-                      ? <a className="pay-now-button" href={paymentUrl}>Pay now <ArrowUpRight size={14} /></a>
+                    {payeeUpiId
+                      ? (
+                        <button
+                          className="copy-upi-button"
+                          onClick={() => void copyUpiId(transfer.to, payeeUpiId)}
+                          type="button"
+                        >
+                          {copiedUpiId === to.id ? <CopyCheck size={14} /> : <Copy size={14} />}
+                          {copiedUpiId === to.id ? 'Copied' : 'Copy UPI ID'}
+                        </button>
+                      )
                       : <span className="payment-unavailable">UPI ID not added</span>}
                     <button
                       className="payment-action-button"
@@ -1011,7 +1024,7 @@ function BalancePanel({
           )
         })}
         {!demoMode && transfers.some((transfer) => transfer.from === userId) && (
-          <p className="payment-disclaimer">Pay now opens a UPI app with the amount filled in. After you send it, select “I’ve paid”; the recipient must confirm it before balances update. TripSplit does not verify bank transactions.</p>
+          <p className="payment-disclaimer">Copy the recipient’s UPI ID and enter it in your UPI app to pay. Verify the recipient and amount before sending. After you send it, select “I’ve paid”; the recipient must confirm it before balances update. TripSplit does not verify bank transactions.</p>
         )}
         {!demoMode && transfers.some((transfer) => transfer.to === userId) && (
           <p className="payment-disclaimer">Mark a transfer received only after checking your UPI app or bank. This manual confirmation updates the group balance; TripSplit cannot verify the transaction.</p>

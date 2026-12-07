@@ -7,13 +7,15 @@ Plan a trip together, keep shared expenses organized, and see who owes what.
 ## What you can do
 
 - **Sign in with Google or email and password.** Your first Google sign-in creates your TripSplit account; email sign-up may require confirmation.
-- **Create or join shared trips.** Trip creators become admins. Share the trip's group code with your travelers; people who enter it send a join request that an admin must approve.
-- **Plan an itinerary** with stops, dates, notes, transport modes, and optional travel-time notes.
-- **See your route on a map.** Choose a location on the map when adding a stop, or enter its coordinates. Map tiles come from OpenStreetMap and need an internet connection.
-- **Record shared expenses** in Indian rupees, choose who paid, and categorize each expense.
-- **Track balances and suggested settlements.** TripSplit divides each expense equally among members who were part of the trip on that expense's date, then calculates the net balances.
-- **Track settlement confirmations.** The payer reports a transfer as sent; only then can the recipient mark it received or report it as not received. Confirmed payments reduce the outstanding balance.
-- **Use the app on mobile or desktop.** The navigation and page layout adapt to smaller screens.
+- **Create and manage trips.** Create trips with names and date ranges, switch between your trips, and permanently delete trips you administer.
+- **Invite travelers with a group code.** A code submission creates a join request; admins can approve or decline it, and requesters can see its status.
+- **Plan an itinerary.** Add stops with dates, details, transport, and travel-time notes. Admins can choose a stop's map location or enter coordinates.
+- **View your route on an interactive map.** Stops with coordinates appear on an OpenStreetMap-based map with markers and a route line. The map needs an internet connection and is not turn-by-turn navigation.
+- **Record shared expenses** in Indian rupees, including a description, category, date, and payer. Each expense is split equally among members whose trip membership covers that date.
+- **See trip totals and settle-up suggestions.** Review total spending, what each person paid and owes, your balance, and a suggested set of transfers.
+- **Copy a recipient's UPI ID** from the settlement plan and enter it in your chosen UPI app. Add, update, or remove your own optional UPI ID in **People**.
+- **Track payment reports and confirmations.** The payer reports a transfer as sent; the recipient can then confirm it or report it as not received. Payment activity is listed in the trip, and only confirmed payments reduce the outstanding balance.
+- **Keep shared trips up to date.** Trip changes are synchronized for members, and the navigation and page layout adapt to mobile and desktop screens.
 - **Explore a public demonstration.** The read-only Rajasthan sample shows route planning, expenses, late-joiner handling, balances, and a Day 6 spending summary without creating an account.
 
 ### Demonstration mode
@@ -56,7 +58,7 @@ Expenses are split equally among the members whose trip membership covers the ex
 
 ### 5. Check balances and settle up
 
-Open **Balances** to see how much each person paid, their share, and the suggested transfers that settle the group's net balances. If you owe a member with a saved UPI ID, select **Pay now** to open a compatible UPI app with the payee and amount prefilled. After sending the transfer, select **I've paid**. This creates a pending payment; only then can the recipient select **Mark received** or report it as not received. Only confirmed payments reduce the suggested balances.
+Open **Balances** to see how much each person paid, their share, and the suggested transfers that settle the group's net balances. If you owe a member with a saved UPI ID, select **Copy UPI ID**, then enter it in your UPI app and verify the recipient and amount before paying. After sending the transfer, select **I've paid**. This creates a pending payment; only then can the recipient select **Mark received** or report it as not received. Only confirmed payments reduce the suggested balances.
 
 Payment tracking is manual: TripSplit does not process payments or independently verify bank/UPI transactions. A recipient's confirmation is a record of what they report, not a payment-provider receipt. If **UPI ID not added** appears, ask that person to add their UPI ID in **People**.
 
@@ -76,20 +78,21 @@ Trip admins can also permanently delete their trip from **Your trips**. Deleting
 - Trip access requires an account and, for shared trips, approved membership.
 - UPI IDs are optional and are visible to people who share a trip with you.
 - TripSplit never asks for or stores a UPI PIN or payment-app password.
-- A UPI payment link only opens a payment app with details prefilled; it does not prove that a payment was completed.
-- Payment statuses are reported by trip members and are not independently verified by a bank or payment provider.
+- Copying a UPI ID does not initiate a payment. Verify the recipient and amount in your UPI app before sending.
+- TripSplit does not process payments or independently verify bank/UPI transactions. Payment statuses are reports from trip members, not payment-provider receipts.
 
 ## For project maintainers
 
 ### Supabase setup
 
 1. Create a Supabase project.
-2. In the Supabase SQL Editor, run the migration files in filename order:
+2. In the Supabase SQL Editor, run all migration files in filename order:
    - [`20261207000000_trip_collaboration.sql`](./supabase/migrations/20261207000000_trip_collaboration.sql)
    - [`20261207132000_trip_delete.sql`](./supabase/migrations/20261207132000_trip_delete.sql)
    - [`20261207133000_upi_payment_links.sql`](./supabase/migrations/20261207133000_upi_payment_links.sql)
    - [`20261207140000_trip_payment_tracking.sql`](./supabase/migrations/20261207140000_trip_payment_tracking.sql)
    - [`20261207141000_receiver_payment_confirmation.sql`](./supabase/migrations/20261207141000_receiver_payment_confirmation.sql)
+   - [`20261207142000_require_sender_report_before_receipt.sql`](./supabase/migrations/20261207142000_require_sender_report_before_receipt.sql)
 3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. The publishable/anon key is intended for browser use; **never use a service-role key**.
 4. In Supabase Authentication, enable email/password and the Google provider. Configure Google's OAuth client credentials and add the callback URL shown in Supabase to the Google OAuth client's authorized redirect URIs. Set Supabase's Site URL to `https://tripsplit-staj.vercel.app` and add `https://tripsplit-staj.vercel.app/**`, `http://localhost:5173/**`, and `http://127.0.0.1:5173/**` to the redirect allowlist. See the [Supabase Google sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls).
 
