@@ -74,6 +74,18 @@
   min-width: 0;
 }
 
+.auth-field > span small {
+  color: #89869c;
+  font-weight: 500;
+}
+
+.auth-field-note {
+  color: #9290a4;
+  font-size: 9px;
+  line-height: 1.5;
+  margin-top: -9px;
+}
+
 .auth-field > input,
 .auth-input-wrap {
   align-items: center;
@@ -461,6 +473,10 @@
 
   .auth-field {
     font-size: 12px;
+  }
+
+  .auth-field-note {
+    font-size: 11px;
   }
 
   .auth-field > input,

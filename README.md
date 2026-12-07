@@ -7,6 +7,7 @@ A mobile-first trip planner prototype for shared routes, expenses, and clear gro
 ## Current build
 
 - Supabase email/password accounts, email-confirmation support, and individual profiles.
+- Optional UPI IDs for trip members, with prefilled payment links for calculated settlement transfers.
 - Shared trips with one-time 10-character group codes and admin-approved join requests.
 - Admins can permanently delete their trips and all associated trip data.
 - Row-level security for trip membership, join requests, itinerary stops, expenses, and splits.
@@ -17,7 +18,7 @@ A mobile-first trip planner prototype for shared routes, expenses, and clear gro
 ## Supabase setup
 
 1. Create a Supabase project.
-2. In the Supabase SQL Editor, run the files in `supabase/migrations/` in filename order, including [`20261207000000_trip_collaboration.sql`](./supabase/migrations/20261207000000_trip_collaboration.sql) and [`20261207132000_trip_delete.sql`](./supabase/migrations/20261207132000_trip_delete.sql).
+2. In the Supabase SQL Editor, run the files in `supabase/migrations/` in filename order, including [`20261207000000_trip_collaboration.sql`](./supabase/migrations/20261207000000_trip_collaboration.sql), [`20261207132000_trip_delete.sql`](./supabase/migrations/20261207132000_trip_delete.sql), and [`20261207133000_upi_payment_links.sql`](./supabase/migrations/20261207133000_upi_payment_links.sql).
 3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project’s API settings. The publishable/anon key is intended for browser use; **never use a service-role key**.
 4. In Supabase Authentication settings, enable email/password and configure the site URL and redirect URLs for local development and your deployed domain. Email confirmation may need to be completed before the first sign-in.
 
@@ -30,7 +31,9 @@ npm run build
 npm test
 ```
 
-After signing up, create a trip and share its group code. People create their own account, submit the code, and can access the trip after an admin approves the request. Trip admins can add itinerary stops, choose map locations, approve or decline requests, and delete trips from the trip list. Enter latitude and longitude manually if preferred.
+After signing up, create a trip and share its group code. People create their own account, submit the code, and can access the trip after an admin approves the request. Trip admins can add itinerary stops, choose map locations, approve or decline requests, and delete trips from the trip list. Enter latitude and longitude manually if preferred. UPI IDs are optional during signup and can be added or changed in the People tab; they are visible only to members who share a trip.
+
+On the Balances tab, a debtor can open their UPI app with the recipient and calculated amount prefilled. The app never asks for or handles a UPI PIN/password. UPI intent links do not confirm payment back to TripSplit, so verify payments separately.
 
 ## Deploy
 

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type ComponentProps, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { ArrowUpRight, Compass, LoaderCircle, LockKeyhole, Mail, Plus, Trash2, UsersRound, WalletCards } from 'lucide-react'
-import App from './App'
+import App, { AccountInfoMenu } from './App'
 import type { JoinRequestRow } from './lib/database.types'
 import {
   addTripExpense,
@@ -12,9 +12,11 @@ import {
   loadTripWorkspace,
   requestToJoin,
   reviewJoinRequest,
+  saveUserUpiId,
   type MyTrip,
   type TripWorkspace,
 } from './lib/trips'
+import { normalizeUpiId } from './lib/upi'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './auth.css'
 
@@ -103,6 +105,7 @@ function Brand() {
 function AuthScreen() {
   const [mode, setMode] = useState<'login' | 'signup'>('login')
   const [name, setName] = useState('')
+  const [upiId, setUpiId] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [busy, setBusy] = useState(false)
@@ -117,10 +120,11 @@ function AuthScreen() {
     setNotice('')
     try {
       if (mode === 'signup') {
+        const normalizedUpiId = normalizeUpiId(upiId)
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: name.trim() } },
+          options: { data: { full_name: name.trim(), upi_id: normalizedUpiId } },
         })
         if (signUpError) throw signUpError
         if (!data.session) setNotice('Check your email to confirm your account, then come back here to sign in.')
@@ -145,6 +149,12 @@ function AuthScreen() {
         <form className="auth-form" onSubmit={(event) => void submit(event)}>
           {mode === 'signup' && (
             <label className="auth-field"><span>Your name</span><input autoComplete="name" minLength={2} onChange={(event) => setName(event.target.value)} placeholder="e.g. Aman Verma" required value={name} /></label>
+          )}
+          {mode === 'signup' && (
+            <>
+              <label className="auth-field"><span>UPI ID <small>(optional)</small></span><input autoCapitalize="none" autoComplete="off" maxLength={255} onChange={(event) => setUpiId(event.target.value)} placeholder="name@bank" spellCheck={false} value={upiId} /></label>
+              <p className="auth-field-note">Shared with your trip members so they can pay you. Never enter your UPI PIN on this website.</p>
+            </>
           )}
           <label className="auth-field"><span>Email address</span><span className="auth-input-wrap"><Mail size={16} /><input autoComplete="email" onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required type="email" value={email} /></span></label>
           <label className="auth-field"><span>Password</span><span className="auth-input-wrap"><LockKeyhole size={16} /><input autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" required type="password" value={password} /></span></label>
@@ -296,6 +306,11 @@ function SignedInApp({ session }: { session: Session }) {
     await Promise.all([refreshWorkspace(), refreshTrips()])
   }
 
+  async function handleUpdateUpiId(upiId: string | null) {
+    await saveUserUpiId(user.id, upiId)
+    await refreshWorkspace()
+  }
+
   function changeTrip() {
     setWorkspace(null)
     setSelectedTripId('')
@@ -342,6 +357,7 @@ function SignedInApp({ session }: { session: Session }) {
         onRefresh={refreshWorkspace}
         onAddExpense={handleAddExpense}
         onAddStop={handleAddStop}
+        onUpdateUpiId={handleUpdateUpiId}
         onReviewRequest={handleReviewRequest}
         refreshing={refreshing}
       />
@@ -350,6 +366,7 @@ function SignedInApp({ session }: { session: Session }) {
   return (
     <TripPicker
       userName={user.user_metadata.full_name || user.email || 'Traveler'}
+      userEmail={user.email}
       trips={trips}
       requests={requests}
       error={error}
@@ -366,6 +383,7 @@ function SignedInApp({ session }: { session: Session }) {
 
 function TripPicker({
   userName,
+  userEmail,
   trips,
   requests,
   error,
@@ -378,6 +396,7 @@ function TripPicker({
   onRefresh,
 }: {
   userName: string
+  userEmail: string | null | undefined
   trips: MyTrip[]
   requests: MyJoinRequest[]
   error: string
@@ -410,7 +429,14 @@ function TripPicker({
 
   return (
     <div className="picker-page">
-      <header className="picker-topbar"><Brand /><div><span>Hi, {userName}</span><button className="text-button" onClick={onSignOut} type="button">Sign out</button></div></header>
+      <header className="picker-topbar">
+        <Brand />
+        <div>
+          <span>Hi, {userName}</span>
+          <AccountInfoMenu email={userEmail} name={userName} />
+          <button className="text-button" onClick={onSignOut} type="button">Sign out</button>
+        </div>
+      </header>
       <main className="picker-content">
         <div className="auth-eyebrow"><Compass size={14} /> TRAVEL TOGETHER, SETTLE SIMPLY</div>
         <h1>Your trips<span className="title-period">.</span></h1>

@@ -19,6 +19,7 @@ import {
   RefreshCw,
   Route,
   Sparkles,
+  UserRound,
   UsersRound,
   WalletCards,
   X,
@@ -33,6 +34,7 @@ import {
   splitEqual,
   type ExpenseLite,
 } from './lib/money'
+import { buildUpiPaymentUrl, normalizeUpiId } from './lib/upi'
 import type { TripWorkspace } from './lib/trips'
 import './App.css'
 
@@ -47,6 +49,7 @@ interface Member {
   activeFrom: string
   activeUntil: string | null
   color: string
+  upiId: string | null
 }
 
 type Expense = Omit<ExpenseLite, 'category'> & {
@@ -116,6 +119,7 @@ export interface TripDashboardProps {
     latitude: number | null
     longitude: number | null
   }) => Promise<void>
+  onUpdateUpiId: (upiId: string | null) => Promise<void>
   onReviewRequest: (requestId: string, approve: boolean) => Promise<void>
   refreshing: boolean
 }
@@ -128,6 +132,7 @@ function App({
   onRefresh,
   onAddExpense,
   onAddStop,
+  onUpdateUpiId,
   onReviewRequest,
   refreshing,
 }: TripDashboardProps) {
@@ -148,6 +153,7 @@ function App({
     activeFrom: member.active_from,
     activeUntil: member.active_until,
     color: member.color,
+    upiId: member.upi_id,
   }))
   const stops = workspace.stops.map((stop) => ({
     city: stop.city,
@@ -285,6 +291,12 @@ function App({
           <div className="top-actions">
             <span className="live-status"><span /> Shared trip · synced</span>
             <button className="icon-button" disabled={refreshing} type="button" aria-label="Refresh trip" onClick={() => void onRefresh()}><RefreshCw size={17} /></button>
+            <AccountInfoMenu
+              email={user.email}
+              name={currentUser?.name ?? user.user_metadata.full_name ?? 'Traveler'}
+              role={isAdmin ? 'Trip admin' : 'Trip member'}
+              upiId={currentUser?.upiId}
+            />
             <button className="icon-button" type="button" aria-label="Sign out" onClick={() => void onSignOut().catch((error: unknown) => setDashboardError(error instanceof Error ? error.message : 'Could not sign out.'))}><LogOut size={17} /></button>
             <button className="icon-button" type="button" aria-label="Trip members" onClick={() => setActiveTab('people')}>
               <UsersRound size={18} />
@@ -370,7 +382,13 @@ function App({
               )}
               {activeTab === 'route' && <RoutePanel stops={stops} isAdmin={isAdmin} onAddStop={onAddStop} />}
               {activeTab === 'balances' && (
-                <BalancePanel balances={balances} transfers={transfers} members={members} userId={user.id} />
+                <BalancePanel
+                  balances={balances}
+                  transfers={transfers}
+                  members={members}
+                  userId={user.id}
+                  tripName={workspace.trip.name}
+                />
               )}
               {activeTab === 'people' && (
                 <PeoplePanel
@@ -379,6 +397,7 @@ function App({
                   isAdmin={isAdmin}
                   joinCode={workspace.trip.join_code}
                   requests={workspace.requests}
+                  onUpdateUpiId={onUpdateUpiId}
                   onReviewRequest={onReviewRequest}
                 />
               )}
@@ -474,6 +493,35 @@ function App({
         </div>
       )}
     </div>
+  )
+}
+
+export function AccountInfoMenu({
+  name,
+  email,
+  upiId,
+  role,
+}: {
+  name: string
+  email: string | null | undefined
+  upiId?: string | null
+  role?: string
+}) {
+  return (
+    <details className="account-info-menu">
+      <summary className="icon-button" aria-label="Show user information" title="User information">
+        <UserRound size={17} />
+      </summary>
+      <div className="account-info-popover">
+        <strong>Account information</strong>
+        <dl>
+          <dt>Name</dt><dd>{name}</dd>
+          <dt>Email</dt><dd>{email || 'Not provided'}</dd>
+          {role && <><dt>Trip role</dt><dd>{role}</dd></>}
+          {upiId && <><dt>UPI ID</dt><dd>{upiId}</dd></>}
+        </dl>
+      </div>
+    </details>
   )
 }
 
@@ -715,11 +763,13 @@ function BalancePanel({
   transfers,
   members,
   userId,
+  tripName,
 }: {
   balances: ReturnType<typeof computeBalances>
   transfers: ReturnType<typeof simplifyDebts>
   members: Member[]
   userId: string
+  tripName: string
 }) {
   return (
     <div className="balance-list">
@@ -738,8 +788,31 @@ function BalancePanel({
         {transfers.length === 0 ? <p className="empty-settlement">Everyone is square. Nice work, crew.</p> : transfers.map((transfer) => {
           const from = members.find((member) => member.id === transfer.from)
           const to = members.find((member) => member.id === transfer.to)
-          return <div className="plan-transfer" key={`${transfer.from}-${transfer.to}`}><span>{from?.name.split(' ')[0]} pays {to?.name.split(' ')[0]}</span><strong>{formatMoney(transfer.amountMinor)}</strong></div>
+          const canPay = transfer.from === userId
+          const paymentUrl = canPay && to?.upiId
+            ? buildUpiPaymentUrl({
+              payeeUpiId: to.upiId,
+              payeeName: to.name,
+              amountMinor: transfer.amountMinor,
+              tripName,
+            })
+            : null
+          return (
+            <div className="plan-transfer" key={`${transfer.from}-${transfer.to}`}>
+              <span>{from?.name.split(' ')[0]} pays {to?.name.split(' ')[0]}</span>
+              <strong>{formatMoney(transfer.amountMinor)}</strong>
+              {canPay && paymentUrl && (
+                <a className="pay-now-button" href={paymentUrl}>
+                  Pay now <ArrowUpRight size={14} />
+                </a>
+              )}
+              {canPay && !paymentUrl && <span className="payment-unavailable">UPI ID not added</span>}
+            </div>
+          )
         })}
+        {transfers.some((transfer) => transfer.from === userId) && (
+          <p className="payment-disclaimer">Pay now opens a UPI app with the amount filled in. Enter your UPI PIN only in that app; TripSplit cannot verify or record completed payments.</p>
+        )}
       </div>
     </div>
   )
@@ -751,6 +824,7 @@ function PeoplePanel({
   isAdmin,
   joinCode,
   requests,
+  onUpdateUpiId,
   onReviewRequest,
 }: {
   members: Member[]
@@ -758,10 +832,14 @@ function PeoplePanel({
   isAdmin: boolean
   joinCode: string
   requests: TripWorkspace['requests']
+  onUpdateUpiId: TripDashboardProps['onUpdateUpiId']
   onReviewRequest: TripDashboardProps['onReviewRequest']
 }) {
   const [copied, setCopied] = useState(false)
   const [error, setError] = useState('')
+  const [upiId, setUpiId] = useState(() => members.find((member) => member.id === currentUserId)?.upiId ?? '')
+  const [upiSaved, setUpiSaved] = useState(false)
+  const [savingUpiId, setSavingUpiId] = useState(false)
 
   async function copyCode() {
     try {
@@ -774,8 +852,50 @@ function PeoplePanel({
     }
   }
 
+  async function saveUpiId(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSavingUpiId(true)
+    setError('')
+    setUpiSaved(false)
+    try {
+      const normalizedUpiId = normalizeUpiId(upiId)
+      await onUpdateUpiId(normalizedUpiId)
+      setUpiId(normalizedUpiId ?? '')
+      setUpiSaved(true)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not save your UPI ID.')
+    } finally {
+      setSavingUpiId(false)
+    }
+  }
+
   return (
     <div className="people-list">
+      <section className="upi-settings-card">
+        <div>
+          <strong>Your UPI ID <small>(optional)</small></strong>
+          <p>Trip members can see it to pay you. Never enter your UPI PIN here.</p>
+        </div>
+        <form onSubmit={(event) => void saveUpiId(event)}>
+          <input
+            autoCapitalize="none"
+            autoComplete="off"
+            className="text-input"
+            maxLength={255}
+            onChange={(event) => {
+              setUpiId(event.target.value)
+              setUpiSaved(false)
+            }}
+            placeholder="name@bank"
+            spellCheck={false}
+            value={upiId}
+          />
+          <button className="primary-button" disabled={savingUpiId} type="submit">
+            {savingUpiId ? 'Saving…' : upiId.trim() ? 'Save UPI ID' : 'Remove UPI ID'}
+          </button>
+        </form>
+        {upiSaved && <p className="upi-save-status" role="status">UPI ID saved.</p>}
+      </section>
       <section className="group-code-card">
         <div><span className="rail-overline">INVITE PEOPLE TO THIS TRIP</span><strong>{joinCode}</strong><p>Share this code. New people must be approved by a trip admin.</p></div>
         <button className="primary-button" onClick={() => void copyCode()} type="button">{copied ? <CopyCheck size={16} /> : <Copy size={16} />}{copied ? 'Copied' : 'Copy code'}</button>
@@ -783,7 +903,11 @@ function PeoplePanel({
       {members.map((member) => (
         <article className="person-row" key={member.id}>
           <span className={`avatar ${member.color}`}>{member.initials}</span>
-          <div className="person-info"><strong>{member.name}{member.id === currentUserId && <span className="you-badge">YOU</span>}</strong><span>{member.role} · Joined {shortDate(member.activeFrom)}</span></div>
+          <div className="person-info">
+            <strong>{member.name}{member.id === currentUserId && <span className="you-badge">YOU</span>}</strong>
+            <span>{member.role} · Joined {shortDate(member.activeFrom)}</span>
+            {member.upiId && <small className="person-upi-id">{member.upiId}</small>}
+          </div>
           <span className="member-status"><span /> Active</span>
         </article>
       ))}

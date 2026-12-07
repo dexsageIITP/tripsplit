@@ -3,6 +3,7 @@ import type {
   ExpenseSplitRow,
   JoinRequestRow,
   ProfileRow,
+  ProfileUpiIdRow,
   TripExpenseRow,
   TripMemberRow,
   TripRow,
@@ -16,6 +17,7 @@ export interface TripMember extends TripMemberRow {
   name: string
   initials: string
   color: string
+  upi_id: string | null
 }
 
 export interface TripExpense extends TripExpenseRow {
@@ -82,11 +84,14 @@ export async function loadTripWorkspace(tripId: string): Promise<TripWorkspace> 
   const expenses = unwrap(expenseResult)
   const stops = unwrap(stopResult)
   const memberIds = memberships.map(({ user_id }) => user_id)
-  const [requestResult, splitResult] = await Promise.all([
+  const [requestResult, splitResult, upiResult] = await Promise.all([
     client.from('trip_join_requests').select('*').eq('trip_id', tripId).eq('status', 'pending').order('requested_at'),
     expenses.length
       ? client.from('trip_expense_splits').select('*').in('expense_id', expenses.map(({ id }) => id))
       : Promise.resolve({ data: [] as ExpenseSplitRow[], error: null }),
+    memberIds.length
+      ? client.from('profile_upi_ids').select('user_id, upi_id').in('user_id', memberIds)
+      : Promise.resolve({ data: [] as ProfileUpiIdRow[], error: null }),
   ])
   const requests = unwrap(requestResult)
   const profileIds = [...new Set([...memberIds, ...requests.map(({ user_id }) => user_id)])]
@@ -96,9 +101,16 @@ export async function loadTripWorkspace(tripId: string): Promise<TripWorkspace> 
   const splits = unwrap(splitResult)
 
   const profileById = new Map<string, ProfileRow>(profiles.map((profile) => [profile.id, profile]))
+  const upiByUserId = new Map(unwrap(upiResult).map(({ user_id, upi_id }) => [user_id, upi_id]))
   const members: TripMember[] = memberships.map((member, index) => {
     const name = profileById.get(member.user_id)?.full_name || 'Trip member'
-    return { ...member, name, initials: initials(name), color: memberColors[index % memberColors.length] }
+    return {
+      ...member,
+      name,
+      initials: initials(name),
+      color: memberColors[index % memberColors.length],
+      upi_id: upiByUserId.get(member.user_id) ?? null,
+    }
   })
   const requestsWithNames: PendingJoinRequest[] = requests.map((request) => {
     const profile = profileById.get(request.user_id)
@@ -140,6 +152,20 @@ export async function createTrip(name: string, startsOn: string, endsOn: string)
 export async function deleteTrip(tripId: string) {
   const client = requireSupabase()
   const { error } = await client.rpc('delete_trip', { p_trip_id: tripId })
+  if (error) throw new Error(error.message)
+}
+
+export async function saveUserUpiId(userId: string, upiId: string | null) {
+  const client = requireSupabase()
+  if (upiId === null) {
+    const { error } = await client.from('profile_upi_ids').delete().eq('user_id', userId)
+    if (error) throw new Error(error.message)
+    return
+  }
+
+  const { error } = await client
+    .from('profile_upi_ids')
+    .upsert({ user_id: userId, upi_id: upiId }, { onConflict: 'user_id' })
   if (error) throw new Error(error.message)
 }
 

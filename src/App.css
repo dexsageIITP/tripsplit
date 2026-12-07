@@ -352,6 +352,60 @@
   width: 35px;
 }
 
+.account-info-menu {
+  position: relative;
+}
+
+.account-info-menu > summary {
+  list-style: none;
+}
+
+.account-info-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.account-info-menu[open] > summary {
+  color: var(--brand-700);
+}
+
+.account-info-popover {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(34 31 71 / 14%);
+  color: var(--ink);
+  padding: 16px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(280px, calc(100vw - 32px));
+  z-index: 20;
+}
+
+.account-info-popover > strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.account-info-popover dl {
+  display: grid;
+  gap: 8px 12px;
+  grid-template-columns: 66px minmax(0, 1fr);
+  margin: 0;
+}
+
+.account-info-popover dt {
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.account-info-popover dd {
+  font-size: 11px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
 .top-avatars {
   align-items: center;
   background: none;
@@ -1136,6 +1190,58 @@ h1 {
   padding: 16px;
 }
 
+.upi-settings-card {
+  border-bottom: 1px solid #f1f0f5;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+}
+
+.upi-settings-card > div > strong {
+  color: #282542;
+  font-size: 11px;
+}
+
+.upi-settings-card > div small {
+  color: #9290a4;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.upi-settings-card > div p,
+.upi-save-status {
+  color: #9290a4;
+  font-size: 9px;
+  line-height: 1.5;
+  margin-top: 4px;
+}
+
+.upi-settings-card form {
+  align-items: center;
+  display: flex;
+  gap: 8px;
+}
+
+.upi-settings-card form .text-input {
+  flex: 1;
+  min-height: 40px;
+}
+
+.upi-settings-card form .primary-button {
+  flex: 0 0 auto;
+  min-height: 40px;
+}
+
+.upi-save-status {
+  color: #287348;
+  margin-top: 0;
+}
+
+.person-upi-id {
+  color: #6558a8;
+  font-size: 8px;
+}
+
 .group-code-card > div {
   display: grid;
   gap: 6px;
@@ -1503,15 +1609,51 @@ h1 {
   border-top: 1px solid #eeedf3;
   color: #7c798e;
   display: flex;
+  flex-wrap: wrap;
   font-size: 9px;
+  gap: 8px;
   justify-content: space-between;
   margin-top: 10px;
   padding-top: 9px;
 }
 
+.plan-transfer > span:first-child {
+  flex: 1;
+}
+
 .plan-transfer strong {
   color: #35314f;
   font-size: 10px;
+}
+
+.pay-now-button {
+  align-items: center;
+  background: var(--brand-900);
+  border-radius: 7px;
+  color: #fff;
+  display: inline-flex;
+  font-size: 9px;
+  font-weight: 700;
+  gap: 5px;
+  min-height: 34px;
+  padding: 0 10px;
+  text-decoration: none;
+}
+
+.pay-now-button:hover {
+  background: var(--brand-700);
+}
+
+.payment-unavailable {
+  color: #a36a4c;
+  font-size: 8px;
+}
+
+.payment-disclaimer {
+  color: #88869a;
+  font-size: 8px;
+  line-height: 1.55;
+  margin-top: 12px;
 }
 
 .empty-settlement {
@@ -2078,6 +2220,27 @@ h1 {
     min-height: 40px;
   }
 
+  .upi-settings-card > div > strong {
+    font-size: 13px;
+  }
+
+  .upi-settings-card > div small,
+  .upi-settings-card > div p,
+  .upi-save-status {
+    font-size: 11px;
+  }
+
+  .upi-settings-card form {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .upi-settings-card form .text-input,
+  .upi-settings-card form .primary-button {
+    min-height: 48px;
+    width: 100%;
+  }
+
   .join-requests-heading strong {
     font-size: 13px;
   }
@@ -2148,6 +2311,17 @@ h1 {
 
   .plan-transfer strong {
     font-size: 12px;
+  }
+
+  .pay-now-button {
+    font-size: 11px;
+    min-height: 40px;
+  }
+
+  .payment-unavailable,
+  .payment-disclaimer,
+  .person-upi-id {
+    font-size: 10px;
   }
 
   .empty-settlement {

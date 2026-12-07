@@ -11,6 +11,11 @@ export type ProfileRow = {
   created_at: string
 }
 
+export type ProfileUpiIdRow = {
+  user_id: string
+  upi_id: string
+}
+
 export type TripRow = {
   id: string
   name: string
@@ -77,6 +82,7 @@ export interface Database {
   public: {
     Tables: {
       profiles: Table<ProfileRow>
+      profile_upi_ids: Table<ProfileUpiIdRow>
       trips: Table<TripRow>
       trip_members: Table<TripMemberRow>
       trip_join_requests: Table<JoinRequestRow>
