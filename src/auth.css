@@ -417,12 +417,57 @@
     padding: 26px 21px;
   }
 
+  .auth-eyebrow {
+    font-size: 10px;
+  }
+
+  .auth-subtitle,
+  .setup-copy {
+    font-size: 14px;
+  }
+
+  .auth-field {
+    font-size: 12px;
+  }
+
+  .auth-field > input,
+  .auth-input-wrap {
+    min-height: 48px;
+  }
+
+  .auth-field > input,
+  .auth-input-wrap input {
+    font-size: 16px;
+  }
+
+  .auth-submit,
+  .picker-submit {
+    font-size: 15px;
+    min-height: 48px;
+  }
+
+  .auth-switch {
+    font-size: 13px;
+  }
+
+  .auth-notice {
+    font-size: 13px;
+  }
+
+  .setup-card code {
+    font-size: 12px;
+  }
+
   .auth-brand {
     margin-bottom: 26px;
   }
 
   .picker-topbar {
     padding: 14px 16px;
+  }
+
+  .picker-topbar > div {
+    font-size: 12px;
   }
 
   .picker-topbar > div > span {
@@ -437,7 +482,36 @@
     font-size: 30px;
   }
 
+  .picker-card h2,
+  .my-requests h2 {
+    font-size: 16px;
+  }
+
+  .picker-card > p {
+    font-size: 12px;
+  }
+
   .picker-grid {
     grid-template-columns: 1fr;
+  }
+
+  .picker-card .auth-field > input {
+    min-height: 48px;
+  }
+
+  .trip-choice strong {
+    font-size: 13px;
+  }
+
+  .trip-choice small {
+    font-size: 11px;
+  }
+
+  .my-request-row {
+    font-size: 12px;
+  }
+
+  .request-status {
+    font-size: 11px;
   }
 }

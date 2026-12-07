@@ -1762,9 +1762,9 @@ h1 {
     display: flex;
     flex-direction: column;
     font: inherit;
-    font-size: 8px;
-    gap: 4px;
-    min-height: 45px;
+    font-size: 11px;
+    gap: 5px;
+    min-height: 48px;
     justify-content: center;
   }
 
@@ -1780,7 +1780,7 @@ h1 {
   }
 
   .breadcrumb {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .top-actions {
@@ -1831,7 +1831,7 @@ h1 {
   }
 
   .page-subtitle {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .add-expense-top {
@@ -1862,7 +1862,7 @@ h1 {
   }
 
   .hero-caption {
-    font-size: 9px;
+    font-size: 11px;
     max-width: 200px;
   }
 
@@ -1876,7 +1876,7 @@ h1 {
   }
 
   .hero-footer > span:not(.hero-footer-divider) {
-    font-size: 8px;
+    font-size: 10px;
   }
 
   .hero-footer svg {
@@ -1935,11 +1935,11 @@ h1 {
   }
 
   .stat-card strong {
-    font-size: 11px;
+    font-size: 13px;
   }
 
   .stat-label {
-    font-size: 8px;
+    font-size: 10px;
   }
 
   .content-grid {
@@ -1987,20 +1987,154 @@ h1 {
   }
 
   .expense-info > strong {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .expense-info > span {
-    font-size: 7px;
+    font-size: 9px;
     gap: 4px;
   }
 
   .expense-amount strong {
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .expense-amount span {
-    font-size: 7px;
+    font-size: 9px;
+  }
+
+  .section-heading p,
+  .text-button {
+    font-size: 11px;
+  }
+
+  .rail-overline {
+    font-size: 9px;
+  }
+
+  .rail-heading h3 {
+    font-size: 13px;
+  }
+
+  .next-stop-date span {
+    font-size: 9px;
+  }
+
+  .next-stop-info strong {
+    font-size: 12px;
+  }
+
+  .next-stop-info span,
+  .rail-route-caption,
+  .transfer-row {
+    font-size: 10px;
+  }
+
+  .transfer-row strong {
+    font-size: 11px;
+  }
+
+  .tip-card p,
+  .tip-card strong {
+    font-size: 10px;
+  }
+
+  .group-code-card p {
+    font-size: 11px;
+  }
+
+  .group-code-card .primary-button {
+    font-size: 11px;
+    min-height: 40px;
+  }
+
+  .join-requests-heading strong {
+    font-size: 13px;
+  }
+
+  .join-requests-heading span,
+  .join-request-row > div:first-child span {
+    font-size: 10px;
+  }
+
+  .join-request-row > div:first-child strong {
+    font-size: 12px;
+  }
+
+  .approve-button,
+  .reject-button {
+    font-size: 11px;
+    min-height: 40px;
+  }
+
+  .route-map-heading h3 {
+    font-size: 14px;
+  }
+
+  .route-map-heading p,
+  .route-date,
+  .route-stop-copy p {
+    font-size: 11px;
+  }
+
+  .route-map-heading > span {
+    font-size: 10px;
+  }
+
+  .route-stop-copy strong {
+    font-size: 13px;
+  }
+
+  .route-mode {
+    font-size: 10px;
+  }
+
+  .balance-person > strong,
+  .person-info > strong {
+    font-size: 12px;
+  }
+
+  .balance-person > span,
+  .person-info > span {
+    font-size: 10px;
+  }
+
+  .you-badge {
+    font-size: 8px;
+  }
+
+  .balance-net {
+    font-size: 12px;
+  }
+
+  .plan-title > strong,
+  .plan-transfer {
+    font-size: 11px;
+  }
+
+  .plan-title > small {
+    font-size: 10px;
+  }
+
+  .plan-transfer strong {
+    font-size: 12px;
+  }
+
+  .empty-settlement {
+    font-size: 11px;
+  }
+
+  .member-status {
+    font-size: 10px;
+  }
+
+  .invite-button {
+    font-size: 12px;
+    min-height: 50px;
+  }
+
+  .toast-error {
+    font-size: 12px;
   }
 }
 
@@ -2010,7 +2144,7 @@ h1 {
   }
 
   .hero-label {
-    font-size: 7px;
+    font-size: 9px;
   }
 
   .hero-footer {
@@ -2018,7 +2152,7 @@ h1 {
   }
 
   .hero-footer > span:not(.hero-footer-divider) {
-    font-size: 7px;
+    font-size: 9px;
   }
 }
 
