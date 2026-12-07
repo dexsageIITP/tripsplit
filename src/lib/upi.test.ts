@@ -28,6 +28,8 @@ describe('UPI helpers', () => {
     expect(url.searchParams.get('am')).toBe('123.45')
     expect(url.searchParams.get('cu')).toBe('INR')
     expect(url.searchParams.get('tn')).toBe('TripSplit - Jaipur trip')
+    expect(url.toString()).not.toContain('+')
+    expect(url.toString()).toContain('tn=TripSplit%20-%20Jaipur%20trip')
   })
 
   it('rejects invalid payment amounts', () => {

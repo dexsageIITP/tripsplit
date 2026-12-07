@@ -34,5 +34,5 @@ export function buildUpiPaymentUrl({
     tn: `TripSplit - ${tripName}`.slice(0, 80),
   })
 
-  return `upi://pay?${query.toString()}`
+  return `upi://pay?${query.toString().replace(/\+/g, '%20')}`
 }
