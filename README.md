@@ -58,7 +58,7 @@ Expenses are split equally among the members whose trip membership covers the ex
 
 ### 5. Check balances and settle up
 
-Open **Balances** to see how much each person paid, their share, and the suggested transfers that settle the group's net balances. If you owe a member with a saved UPI ID, select **Copy UPI ID**, then enter it in your UPI app and verify the recipient and amount before paying. After sending the transfer, select **I've paid**. This creates a pending payment; only then can the recipient select **Mark received** or report it as not received. Only confirmed payments reduce the suggested balances.
+Open **Balances** to see how much each person paid, their share, and the suggested transfers that settle the group's net balances. If you owe a member with a saved UPI ID, select **Copy UPI ID**, then enter it in your UPI app and verify the recipient and amount before paying. After sending the transfer, select **I've paid**. This creates a pending payment. TripSplit considers a payment complete only after the payer reports it and the recipient accepts it by selecting **Mark received** in the payment panel. The recipient can instead report it as not received. Only confirmed payments reduce the suggested balances.
 
 Payment tracking is manual: TripSplit does not process payments or independently verify bank/UPI transactions. A recipient's confirmation is a record of what they report, not a payment-provider receipt. If **UPI ID not added** appears, ask that person to add their UPI ID in **People**.
 
