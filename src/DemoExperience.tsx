@@ -21,7 +21,6 @@ export default function DemoExperience({ onExit }: { onExit: () => void }) {
       onAddStop={rejectDemoWrite}
       onChangeTrip={onExit}
       onExitDemo={onExit}
-      onMarkPaymentReceived={rejectDemoWrite}
       onRefresh={rejectDemoWrite}
       onReportPayment={rejectDemoWrite}
       onRespondToPayment={rejectDemoWrite}

@@ -35,6 +35,7 @@ import {
   type ExpenseLite,
   type Transfer,
 } from './lib/money'
+import { findPendingTripPayment } from './lib/payment-status'
 import { buildUpiPaymentUrl, normalizeUpiId } from './lib/upi'
 import type { TripPayment, TripWorkspace } from './lib/trips'
 import './App.css'
@@ -128,7 +129,6 @@ export interface TripDashboardProps {
   }) => Promise<void>
   onUpdateUpiId: (upiId: string | null) => Promise<void>
   onReportPayment: (payeeUserId: string, amountMinor: number) => Promise<void>
-  onMarkPaymentReceived: (payerUserId: string, amountMinor: number) => Promise<void>
   onRespondToPayment: (paymentId: string, confirm: boolean) => Promise<void>
   onReviewRequest: (requestId: string, approve: boolean) => Promise<void>
   refreshing: boolean
@@ -147,7 +147,6 @@ function App({
   onAddStop,
   onUpdateUpiId,
   onReportPayment,
-  onMarkPaymentReceived,
   onRespondToPayment,
   onReviewRequest,
   refreshing,
@@ -483,7 +482,6 @@ function App({
                   userId={user.id}
                   tripName={workspace.trip.name}
                   onReportPayment={onReportPayment}
-                  onMarkPaymentReceived={onMarkPaymentReceived}
                   onRespondToPayment={respondToPayment}
                   onDemoPaymentAction={simulateDemoPayment}
                   demoMode={demoMode}
@@ -866,7 +864,6 @@ function BalancePanel({
   userId,
   tripName,
   onReportPayment,
-  onMarkPaymentReceived,
   onRespondToPayment,
   onDemoPaymentAction,
   demoMode,
@@ -878,7 +875,6 @@ function BalancePanel({
   userId: string
   tripName: string
   onReportPayment: (payeeUserId: string, amountMinor: number) => Promise<void>
-  onMarkPaymentReceived: (payerUserId: string, amountMinor: number) => Promise<void>
   onRespondToPayment: (paymentId: string, confirm: boolean) => Promise<void>
   onDemoPaymentAction: (transfer: Transfer) => void
   demoMode: boolean
@@ -917,10 +913,7 @@ function BalancePanel({
           const to = members.find((member) => member.id === transfer.to)
           const canPay = transfer.from === userId
           const canReceive = transfer.to === userId
-          const pendingPayment = payments.find((payment) =>
-            payment.status === 'pending'
-            && payment.payer_user_id === transfer.from
-            && payment.payee_user_id === transfer.to)
+          const pendingPayment = findPendingTripPayment(payments, transfer.from, transfer.to)
           const receiveActionId = `receive-${transfer.from}-${transfer.to}`
           const paymentUrl = canPay && to?.upiId
             ? buildUpiPaymentUrl({
@@ -987,23 +980,15 @@ function BalancePanel({
                     )}
                     type="button"
                   >
-                    {busyPaymentId === receiveActionId ? 'Saving…' : 'Confirm received'}
+                    {busyPaymentId === receiveActionId ? 'Saving…' : 'Mark received'}
                   </button>
                 ) : (
                   <span className="payment-pending">Waiting for {to?.name.split(' ')[0] ?? 'recipient'} to confirm</span>
                 )
               ) : canReceive ? (
-                <button
-                  className="payment-action-button"
-                  disabled={busyPaymentId === receiveActionId}
-                  onClick={() => void runPaymentAction(
-                    receiveActionId,
-                    () => onMarkPaymentReceived(transfer.from, transfer.amountMinor),
-                  )}
-                  type="button"
-                >
-                  {busyPaymentId === receiveActionId ? 'Saving…' : 'Mark received'}
-                </button>
+                <span className="payment-pending">
+                  Waiting for {from?.name.split(' ')[0] ?? 'payer'} to report payment
+                </span>
               ) : canPay ? (
                   <>
                     {paymentUrl
@@ -1058,7 +1043,7 @@ function BalancePanel({
                           onClick={() => void runPaymentAction(actionId, () => onRespondToPayment(payment.id, true))}
                           type="button"
                         >
-                          {busyPaymentId === actionId ? 'Saving…' : 'Confirm received'}
+                          {busyPaymentId === actionId ? 'Saving…' : 'Mark received'}
                         </button>
                         <button
                           className="payment-action-button secondary"
