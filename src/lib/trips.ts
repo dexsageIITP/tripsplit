@@ -39,6 +39,10 @@ export interface TripWorkspace {
   requests: PendingJoinRequest[]
 }
 
+export interface MyTrip extends TripRow {
+  is_admin: boolean
+}
+
 function requireSupabase(): Client {
   if (!supabase) throw new Error('Supabase is not configured.')
   return supabase
@@ -56,11 +60,13 @@ function initials(name: string) {
 
 const memberColors = ['violet', 'coral', 'blue', 'green']
 
-export async function loadMyTrips(userId: string): Promise<TripRow[]> {
+export async function loadMyTrips(userId: string): Promise<MyTrip[]> {
   const client = requireSupabase()
-  const memberships = unwrap(await client.from('trip_members').select('trip_id').eq('user_id', userId))
+  const memberships = unwrap(await client.from('trip_members').select('trip_id, role').eq('user_id', userId))
   if (memberships.length === 0) return []
-  return unwrap(await client.from('trips').select('*').in('id', memberships.map(({ trip_id }) => trip_id)).order('starts_on'))
+  const trips = unwrap(await client.from('trips').select('*').in('id', memberships.map(({ trip_id }) => trip_id)).order('starts_on'))
+  const rolesByTrip = new Map(memberships.map(({ trip_id, role }) => [trip_id, role]))
+  return trips.map((trip) => ({ ...trip, is_admin: rolesByTrip.get(trip.id) === 'admin' }))
 }
 
 export async function loadTripWorkspace(tripId: string): Promise<TripWorkspace> {
@@ -129,6 +135,12 @@ export async function loadTripWorkspace(tripId: string): Promise<TripWorkspace> 
 export async function createTrip(name: string, startsOn: string, endsOn: string) {
   const client = requireSupabase()
   return unwrap(await client.rpc('create_trip', { p_name: name, p_starts_on: startsOn, p_ends_on: endsOn }))
+}
+
+export async function deleteTrip(tripId: string) {
+  const client = requireSupabase()
+  const { error } = await client.rpc('delete_trip', { p_trip_id: tripId })
+  if (error) throw new Error(error.message)
 }
 
 export async function requestToJoin(code: string) {

@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useState, type ComponentProps, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { ArrowUpRight, Compass, LoaderCircle, LockKeyhole, Mail, Plus, UsersRound, WalletCards } from 'lucide-react'
+import { ArrowUpRight, Compass, LoaderCircle, LockKeyhole, Mail, Plus, Trash2, UsersRound, WalletCards } from 'lucide-react'
 import App from './App'
-import type { JoinRequestRow, TripRow } from './lib/database.types'
+import type { JoinRequestRow } from './lib/database.types'
 import {
   addTripExpense,
   addTripStop,
   createTrip,
+  deleteTrip,
   loadMyTrips,
   loadTripWorkspace,
   requestToJoin,
   reviewJoinRequest,
+  type MyTrip,
   type TripWorkspace,
 } from './lib/trips'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
@@ -91,7 +93,7 @@ function SetupRequired() {
 
 function Brand() {
   return (
-    <a className="brand auth-brand" href="#" aria-label="TripSplit">
+    <a className="brand auth-brand" href="/" aria-label="TripSplit">
       <span className="brand-mark"><WalletCards size={21} strokeWidth={2.2} /></span>
       <span>trip<span className="brand-light">split</span></span>
     </a>
@@ -160,7 +162,7 @@ function AuthScreen() {
 }
 
 function SignedInApp({ session }: { session: Session }) {
-  const [trips, setTrips] = useState<TripRow[]>([])
+  const [trips, setTrips] = useState<MyTrip[]>([])
   const [requests, setRequests] = useState<MyJoinRequest[]>([])
   const [selectedTripId, setSelectedTripId] = useState('')
   const [workspace, setWorkspace] = useState<TripWorkspace | null>(null)
@@ -257,6 +259,12 @@ function SignedInApp({ session }: { session: Session }) {
     await refreshTrips()
   }
 
+  async function handleDeleteTrip(tripId: string) {
+    await deleteTrip(tripId)
+    await refreshTrips()
+    setNotice('Trip deleted. Its members, stops, expenses, and join requests were also removed.')
+  }
+
   async function handleAddExpense(expense: Parameters<NonNullable<ComponentProps<typeof App>['onAddExpense']>>[0]) {
     await addTripExpense(workspace!.trip.id, {
       p_title: expense.title,
@@ -348,6 +356,7 @@ function SignedInApp({ session }: { session: Session }) {
       notice={notice}
       onSelect={(tripId) => { void selectTrip(tripId) }}
       onCreateTrip={handleCreateTrip}
+      onDeleteTrip={handleDeleteTrip}
       onJoin={handleJoin}
       onSignOut={() => { void handleSignOut().catch((caught: unknown) => setError(messageFrom(caught))) }}
       onRefresh={() => void refreshTrips()}
@@ -363,17 +372,19 @@ function TripPicker({
   notice,
   onSelect,
   onCreateTrip,
+  onDeleteTrip,
   onJoin,
   onSignOut,
   onRefresh,
 }: {
   userName: string
-  trips: TripRow[]
+  trips: MyTrip[]
   requests: MyJoinRequest[]
   error: string
   notice: string
   onSelect: (tripId: string) => void
   onCreateTrip: (name: string, startsOn: string, endsOn: string) => Promise<void>
+  onDeleteTrip: (tripId: string) => Promise<void>
   onJoin: (code: string) => Promise<void>
   onSignOut: () => void
   onRefresh: () => void
@@ -409,11 +420,29 @@ function TripPicker({
         {trips.length > 0 && (
           <section className="my-trips">
             {trips.map((trip) => (
-              <button className="trip-choice" key={trip.id} onClick={() => onSelect(trip.id)} type="button">
-                <span className="trip-choice-icon"><Compass size={19} /></span>
-                <span><strong>{trip.name}</strong><small>{shortPickerDate(trip.starts_on)} – {shortPickerDate(trip.ends_on)}</small></span>
-                <ArrowUpRight size={17} />
-              </button>
+              <div className="trip-choice-row" key={trip.id}>
+                <button className="trip-choice" onClick={() => onSelect(trip.id)} type="button">
+                  <span className="trip-choice-icon"><Compass size={19} /></span>
+                  <span><strong>{trip.name}</strong><small>{shortPickerDate(trip.starts_on)} – {shortPickerDate(trip.ends_on)}</small></span>
+                  <ArrowUpRight size={17} />
+                </button>
+                {trip.is_admin && (
+                  <button
+                    aria-label={`Delete ${trip.name}`}
+                    className="trip-delete-button"
+                    disabled={busy}
+                    onClick={() => {
+                      if (window.confirm(`Permanently delete "${trip.name}" and its shared data? This cannot be undone.`)) {
+                        void runAction(async () => onDeleteTrip(trip.id))
+                      }
+                    }}
+                    title="Delete trip"
+                    type="button"
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                )}
+              </div>
             ))}
           </section>
         )}

@@ -1,7 +1,7 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { User } from '@supabase/supabase-js'
 import { divIcon } from 'leaflet'
-import { MapContainer, Marker, Polyline, Popup, TileLayer } from 'react-leaflet'
+import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -70,6 +70,8 @@ const categoryIcon: Record<Category, string> = {
   Other: '🧾',
 }
 
+const defaultMapCenter: [number, number] = [20.5937, 78.9629]
+
 function shortDate(date: string) {
   const [, month, day] = date.split('-')
   return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(
@@ -86,6 +88,16 @@ function tripDays(startsOn: string, endsOn: string) {
   const start = new Date(`${startsOn}T00:00:00Z`).getTime()
   const end = new Date(`${endsOn}T00:00:00Z`).getTime()
   return Math.floor((end - start) / 86_400_000) + 1
+}
+
+function validCoordinatePair(latitude: string, longitude: string): [number, number] | null {
+  if (!latitude.trim() || !longitude.trim()) return null
+  const lat = Number(latitude)
+  const lng = Number(longitude)
+  if (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng < -180 || lng > 180) {
+    return null
+  }
+  return [lat, lng]
 }
 
 export interface TripDashboardProps {
@@ -223,7 +235,7 @@ function App({
   return (
     <div className="app-shell">
       <aside className="sidebar">
-        <a className="brand" href="#" aria-label="TripSplit home">
+        <a className="brand" href="/" aria-label="TripSplit home">
           <span className="brand-mark"><WalletCards size={21} strokeWidth={2.2} /></span>
           <span>trip<span className="brand-light">split</span></span>
         </a>
@@ -516,18 +528,30 @@ function RoutePanel({
   const [longitude, setLongitude] = useState('')
   const [error, setError] = useState('')
   const mapStops = stops.filter((stop) => stop.coordinates !== null)
-  const positions = mapStops.map((stop) => stop.coordinates as [number, number])
+  const positions = useMemo(
+    () => stops.flatMap((stop) => stop.coordinates ? [stop.coordinates] : []),
+    [stops],
+  )
+  const selectedPosition = validCoordinatePair(latitude, longitude)
 
   async function submitStop(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
-    const lat = latitude.trim() ? Number(latitude) : null
-    const lng = longitude.trim() ? Number(longitude) : null
-    if ((lat === null) !== (lng === null) || (lat !== null && (!Number.isFinite(lat) || lat < -90 || lat > 90 || !Number.isFinite(lng) || lng! < -180 || lng! > 180))) {
+    const hasCoordinates = Boolean(latitude.trim() || longitude.trim())
+    const coordinates = validCoordinatePair(latitude, longitude)
+    if (hasCoordinates && !coordinates) {
       setError('Enter both valid coordinates or leave both blank.')
       return
     }
     try {
-      await onAddStop({ city, detail, visitDate, transport, duration, latitude: lat, longitude: lng })
+      await onAddStop({
+        city,
+        detail,
+        visitDate,
+        transport,
+        duration,
+        latitude: coordinates?.[0] ?? null,
+        longitude: coordinates?.[1] ?? null,
+      })
       setCity('')
       setDetail('')
       setVisitDate('')
@@ -551,15 +575,16 @@ function RoutePanel({
           </div>
           <MapContainer
             aria-label={`Map showing the ${stops.length} stops on this trip`}
-            bounds={positions}
-            boundsOptions={{ padding: [28, 28] }}
+            center={positions[0] ?? defaultMapCenter}
             className="route-map"
+            zoom={5}
             scrollWheelZoom={false}
           >
             <TileLayer
               attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
               url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
             />
+            <FitRouteMapToStops positions={positions} />
             {positions.length > 1 && <Polyline positions={positions} pathOptions={{ color: '#4b3fd6', weight: 4, opacity: 0.8 }} />}
             {mapStops.map((stop, index) => (
               <Marker
@@ -602,9 +627,34 @@ function RoutePanel({
             <div><label className="field-label" htmlFor="stop-transport">Transport</label><input className="text-input" id="stop-transport" onChange={(event) => setTransport(event.target.value)} placeholder="e.g. Train" value={transport} /></div>
             <div><label className="field-label" htmlFor="stop-duration">Travel time</label><input className="text-input" id="stop-duration" onChange={(event) => setDuration(event.target.value)} placeholder="e.g. 2h 30m" value={duration} /></div>
           </div>
+          <div className="stop-location-picker">
+            <div className="stop-location-heading">
+              <span>Select a location <small>(optional)</small></span>
+              <p>Click or tap the map to set the stop coordinates.</p>
+            </div>
+            <MapContainer
+              aria-label="Choose the stop location by clicking on the map"
+              center={selectedPosition ?? positions[0] ?? defaultMapCenter}
+              className="stop-location-map"
+              scrollWheelZoom={false}
+              zoom={selectedPosition || positions.length > 0 ? 7 : 5}
+            >
+              <TileLayer
+                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+              />
+              <StopLocationMarker
+                onSelect={(position) => {
+                  setLatitude(String(Number(position[0].toFixed(6))))
+                  setLongitude(String(Number(position[1].toFixed(6))))
+                }}
+                position={selectedPosition}
+              />
+            </MapContainer>
+          </div>
           <div className="form-two-col">
-            <div><label className="field-label" htmlFor="stop-latitude">Map latitude (optional)</label><input className="text-input" id="stop-latitude" inputMode="decimal" onChange={(event) => setLatitude(event.target.value)} placeholder="e.g. 26.9124" value={latitude} /></div>
-            <div><label className="field-label" htmlFor="stop-longitude">Map longitude (optional)</label><input className="text-input" id="stop-longitude" inputMode="decimal" onChange={(event) => setLongitude(event.target.value)} placeholder="e.g. 75.7873" value={longitude} /></div>
+            <div><label className="field-label" htmlFor="stop-latitude">Latitude (optional)</label><input className="text-input" id="stop-latitude" inputMode="decimal" onChange={(event) => setLatitude(event.target.value)} placeholder="e.g. 26.9124" value={latitude} /></div>
+            <div><label className="field-label" htmlFor="stop-longitude">Longitude (optional)</label><input className="text-input" id="stop-longitude" inputMode="decimal" onChange={(event) => setLongitude(event.target.value)} placeholder="e.g. 75.7873" value={longitude} /></div>
           </div>
           {error && <p className="form-error" role="alert">{error}</p>}
           <button className="primary-button submit-expense" type="submit"><Plus size={17} /> Add stop</button>
@@ -612,6 +662,52 @@ function RoutePanel({
       )}
     </div>
   )
+}
+
+function FitRouteMapToStops({ positions }: { positions: [number, number][] }) {
+  const map = useMap()
+  useEffect(() => {
+    if (positions.length === 1) {
+      map.setView(positions[0], Math.max(map.getZoom(), 8))
+    } else if (positions.length > 1) {
+      map.fitBounds(positions, { padding: [28, 28] })
+    }
+  }, [map, positions])
+  return null
+}
+
+function StopLocationMarker({
+  position,
+  onSelect,
+}: {
+  position: [number, number] | null
+  onSelect: (position: [number, number]) => void
+}) {
+  const map = useMapEvents({
+    click(event) {
+      onSelect([event.latlng.lat, event.latlng.lng])
+    },
+  })
+  const latitude = position?.[0]
+  const longitude = position?.[1]
+
+  useEffect(() => {
+    if (latitude !== undefined && longitude !== undefined) {
+      map.setView([latitude, longitude], Math.max(map.getZoom(), 8))
+    }
+  }, [latitude, longitude, map])
+
+  return position ? (
+    <Marker
+      icon={divIcon({
+        className: 'trip-map-marker',
+        html: '<span>✓</span>',
+        iconAnchor: [15, 30],
+        iconSize: [30, 30],
+      })}
+      position={position}
+    />
+  ) : null
 }
 
 function BalancePanel({

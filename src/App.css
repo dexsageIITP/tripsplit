@@ -1086,6 +1086,36 @@ h1 {
   font-weight: 720;
 }
 
+.stop-location-picker {
+  display: grid;
+  gap: 7px;
+}
+
+.stop-location-heading > span {
+  color: #282542;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.stop-location-heading small,
+.stop-location-heading p {
+  color: #9290a4;
+  font-size: 9px;
+  font-weight: 450;
+}
+
+.stop-location-heading p {
+  margin-top: 3px;
+}
+
+.stop-location-map {
+  border: 1px solid #e8e6ef;
+  border-radius: 9px;
+  height: 230px;
+  width: 100%;
+  z-index: 0;
+}
+
 .route-empty {
   background: #faf9ff;
   border: 1px dashed #d9d6ec;

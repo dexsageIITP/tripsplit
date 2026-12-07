@@ -90,6 +90,7 @@ export interface Database {
         Args: { p_name: string; p_starts_on: string; p_ends_on: string }
         Returns: string
       }
+      delete_trip: { Args: { p_trip_id: string }; Returns: undefined }
       request_to_join: { Args: { p_join_code: string }; Returns: string }
       review_join_request: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined }
       add_trip_stop: {
