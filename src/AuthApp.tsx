@@ -123,11 +123,10 @@ function AuthScreen() {
     setNotice('')
     try {
       if (mode === 'signup') {
-        const normalizedUpiId = normalizeUpiId(upiId)
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: name.trim(), upi_id: normalizedUpiId } },
+          options: { data: { full_name: name.trim(), upi_id: normalizeUpiId(upiId) } },
         })
         if (signUpError) throw signUpError
         if (!data.session) setNotice('Check your email to confirm your account, then come back here to sign in.')
@@ -142,6 +141,24 @@ function AuthScreen() {
     }
   }
 
+  async function signInWithGoogle() {
+    if (!supabase) return
+    setBusy(true)
+    setError('')
+    setNotice('')
+    try {
+      const { error: signInError } = await supabase.auth.signInWithOAuth({
+        provider: 'google',
+        options: { redirectTo: window.location.origin },
+      })
+      if (signInError) throw signInError
+    } catch (caught) {
+      setError(messageFrom(caught))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <div className="auth-page">
       <section className="auth-card">
@@ -149,6 +166,18 @@ function AuthScreen() {
         <div className="auth-eyebrow"><Compass size={14} /> YOUR ADVENTURE, AT A GLANCE</div>
         <h1>{mode === 'login' ? 'Welcome back.' : 'Make room for more.'}</h1>
         <p className="auth-subtitle">{mode === 'login' ? 'Sign in to pick up where your crew left off.' : 'Create an account to start sharing trips.'}</p>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button
+          className="auth-google-button"
+          disabled={busy}
+          onClick={() => void signInWithGoogle()}
+          type="button"
+        >
+          {busy ? <LoaderCircle className="spin" size={17} /> : null}
+          {!busy && <span aria-hidden="true" className="google-mark">G</span>}
+          Continue with Google
+        </button>
+        <div className="auth-divider"><span>or use email</span></div>
         <form className="auth-form" onSubmit={(event) => void submit(event)}>
           {mode === 'signup' && (
             <label className="auth-field"><span>Your name</span><input autoComplete="name" minLength={2} onChange={(event) => setName(event.target.value)} placeholder="e.g. Aman Verma" required value={name} /></label>
@@ -161,7 +190,6 @@ function AuthScreen() {
           )}
           <label className="auth-field"><span>Email address</span><span className="auth-input-wrap"><Mail size={16} /><input autoComplete="email" onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required type="email" value={email} /></span></label>
           <label className="auth-field"><span>Password</span><span className="auth-input-wrap"><LockKeyhole size={16} /><input autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" required type="password" value={password} /></span></label>
-          {error && <p className="form-error" role="alert">{error}</p>}
           {notice && <p className="auth-notice" role="status">{notice}</p>}
           <button className="primary-button auth-submit" disabled={busy} type="submit">{busy ? <LoaderCircle className="spin" size={17} /> : null}{mode === 'login' ? 'Sign in' : 'Create account'}<ArrowUpRight size={16} /></button>
         </form>

@@ -6,7 +6,7 @@ Plan a trip together, keep shared expenses organized, and see who owes what.
 
 ## What you can do
 
-- **Create an account** with your name, email, and password. Adding a UPI ID during signup is optional.
+- **Sign in with Google or email and password.** Your first Google sign-in creates your TripSplit account; email sign-up may require confirmation.
 - **Create or join shared trips.** Trip creators become admins. Share the trip's group code with your travelers; people who enter it send a join request that an admin must approve.
 - **Plan an itinerary** with stops, dates, notes, transport modes, and optional travel-time notes.
 - **See your route on a map.** Choose a location on the map when adding a stop, or enter its coordinates. Map tiles come from OpenStreetMap and need an internet connection.
@@ -20,10 +20,10 @@ Plan a trip together, keep shared expenses organized, and see who owes what.
 ### 1. Create your account
 
 1. Open [TripSplit](https://tripsplit-staj.vercel.app).
-2. Select **Create account**.
-3. Enter your name, email address, and a password of at least 8 characters.
-4. Optionally enter your UPI ID. Trip members can see it to pay you; you can also add, change, or remove it later in the **People** section.
-5. If email confirmation is enabled, confirm your email before signing in.
+2. Select **Continue with Google** and choose your Google account, or create an account with your name, email, and password.
+3. If you already have a TripSplit account, use the same email address with Google sign-in.
+4. If you sign up with email and confirmation is enabled, confirm your email before signing in.
+5. Optionally add a UPI ID during email sign-up or later in **People**. Trip members can see it to pay you.
 
 Never enter your UPI PIN or payment-app password on the TripSplit website.
 
@@ -84,7 +84,7 @@ Trip admins can also permanently delete their trip from **Your trips**. Deleting
    - [`20261207140000_trip_payment_tracking.sql`](./supabase/migrations/20261207140000_trip_payment_tracking.sql)
    - [`20261207141000_receiver_payment_confirmation.sql`](./supabase/migrations/20261207141000_receiver_payment_confirmation.sql)
 3. Copy `.env.example` to `.env.local` and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from the project's API settings. The publishable/anon key is intended for browser use; **never use a service-role key**.
-4. In Supabase Authentication settings, enable email/password and configure the site URL and redirect URLs for local development and the deployed domain. Email confirmation may need to be completed before the first sign-in.
+4. In Supabase Authentication, enable email/password and the Google provider. Configure Google's OAuth client credentials and add the callback URL shown in Supabase to the Google OAuth client's authorized redirect URIs. Set Supabase's Site URL to `https://tripsplit-staj.vercel.app` and add `https://tripsplit-staj.vercel.app/**`, `http://localhost:5173/**`, and `http://127.0.0.1:5173/**` to the redirect allowlist. See the [Supabase Google sign-in guide](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) and [redirect URL guide](https://supabase.com/docs/guides/auth/redirect-urls).
 
 ### Run locally
 
