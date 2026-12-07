@@ -322,7 +322,12 @@ function App({
 
           <section className="trip-hero" aria-label="Trip spending summary">
             <div className="hero-main">
-              <div className="hero-label"><span className="hero-dot" /> YOUR BALANCE <span className="hero-divider">·</span> {workspace.trip.name.toUpperCase()}</div>
+              <div className="hero-label">
+                <span className="hero-dot" />
+                <span>YOUR BALANCE</span>
+                <span className="hero-divider">·</span>
+                <span className="hero-trip-name" title={workspace.trip.name}>{workspace.trip.name.toUpperCase()}</span>
+              </div>
               <div className={`hero-balance ${currentBalance < 0 ? 'negative' : ''}`}>{signedMoney(currentBalance)}</div>
               <p className="hero-caption">
                 {currentBalance > 0

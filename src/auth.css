@@ -7,6 +7,7 @@
   display: flex;
   justify-content: center;
   min-height: 100vh;
+  min-height: 100dvh;
   padding: 28px 18px;
 }
 
@@ -240,6 +241,7 @@
 
 .picker-page {
   min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .picker-topbar {
@@ -255,8 +257,17 @@
   align-items: center;
   color: #77758f;
   display: flex;
+  flex: 0 1 auto;
   font-size: 10px;
   gap: 17px;
+  min-width: 0;
+}
+
+.picker-topbar > div > span {
+  max-width: min(38vw, 320px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .picker-content {
@@ -405,6 +416,7 @@
   display: grid;
   flex: 1;
   gap: 4px;
+  min-width: 0;
 }
 
 .trip-choice strong {
@@ -435,6 +447,11 @@
   padding: 10px 0;
 }
 
+.my-request-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .request-status {
   font-size: 9px;
   text-transform: capitalize;
@@ -454,6 +471,12 @@
 
 .picker-message {
   margin: 12px 0;
+}
+
+@media (max-width: 720px) {
+  .picker-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 640px) {
