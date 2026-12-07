@@ -373,10 +373,10 @@
   color: #b44444;
   cursor: pointer;
   display: inline-flex;
-  flex: 0 0 40px;
-  height: 40px;
+  flex: 0 0 44px;
+  height: 44px;
   justify-content: center;
-  width: 40px;
+  width: 44px;
 }
 
 .trip-delete-button:hover:not(:disabled) {
