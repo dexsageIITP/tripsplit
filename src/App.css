@@ -1666,6 +1666,102 @@ h1 {
   font-size: 8px;
 }
 
+.payment-pending {
+  color: #8d6a35;
+  font-size: 8px;
+}
+
+.payment-action-button {
+  align-items: center;
+  background: #eaf6ed;
+  border: 1px solid #d5eadb;
+  border-radius: 7px;
+  color: #32734b;
+  cursor: pointer;
+  display: inline-flex;
+  font: inherit;
+  font-size: 9px;
+  font-weight: 700;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 10px;
+}
+
+.payment-action-button:hover:not(:disabled) {
+  background: #dff0e4;
+}
+
+.payment-action-button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.payment-action-button.secondary {
+  background: #fff;
+  border-color: #e7e4ed;
+  color: #77758c;
+}
+
+.payment-history {
+  border-top: 1px solid #efedf7;
+  margin-top: 14px;
+  padding: 14px;
+}
+
+.payment-history h3 {
+  color: #35314f;
+  font-size: 10px;
+  margin: 0 0 8px;
+}
+
+.payment-history-row {
+  border-top: 1px solid #eeedf3;
+  color: #77758c;
+  font-size: 9px;
+  padding: 10px 0;
+}
+
+.payment-history-summary,
+.payment-history-status,
+.payment-history-actions {
+  align-items: center;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: space-between;
+}
+
+.payment-history-summary strong {
+  color: #35314f;
+  font-size: 9px;
+}
+
+.payment-history-status {
+  margin-top: 7px;
+}
+
+.payment-history-actions {
+  justify-content: flex-start;
+}
+
+.payment-status {
+  display: inline-block;
+  font-size: 8px;
+  margin-top: 7px;
+}
+
+.payment-status.confirmed {
+  color: #4a8d62;
+}
+
+.payment-status.declined {
+  color: #a36a4c;
+}
+
+.payment-error {
+  margin: 10px 14px 0;
+}
+
 .payment-disclaimer {
   color: #88869a;
   font-size: 8px;
@@ -2359,8 +2455,21 @@ h1 {
 
   .payment-unavailable,
   .payment-disclaimer,
+  .payment-pending,
+  .payment-status,
   .person-upi-id {
     font-size: 10px;
+  }
+
+  .payment-action-button {
+    font-size: 11px;
+    min-height: 40px;
+  }
+
+  .payment-history h3,
+  .payment-history-row,
+  .payment-history-summary strong {
+    font-size: 11px;
   }
 
   .empty-settlement {

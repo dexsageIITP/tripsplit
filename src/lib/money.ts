@@ -28,6 +28,13 @@ export interface Transfer {
   amountMinor: Minor
 }
 
+export interface PaymentLite {
+  payerId: string
+  payeeId: string
+  amountMinor: Minor
+  status: 'pending' | 'confirmed' | 'declined'
+}
+
 export function isEligible(member: MemberWindow, spentOn: DateStr) {
   return member.activeFrom <= spentOn && (member.activeUntil === null || spentOn <= member.activeUntil)
 }
@@ -117,6 +124,31 @@ export function computeBalances(memberIds: string[], expenses: ExpenseLite[]) {
   const net: Record<string, Minor> = {}
   for (const id of memberSet) net[id] = (paid[id] ?? 0) - (consumed[id] ?? 0)
   return { paid, consumed, net }
+}
+
+export function applyConfirmedPayments(net: Record<string, Minor>, payments: PaymentLite[]) {
+  const adjusted = { ...net }
+
+  for (const payment of payments) {
+    if (payment.status !== 'confirmed') continue
+    if (!Number.isSafeInteger(payment.amountMinor) || payment.amountMinor <= 0) {
+      throw new Error('INVALID_PAYMENT_AMOUNT')
+    }
+    if (payment.payerId === payment.payeeId) throw new Error('PAYMENT_PARTICIPANTS_MUST_DIFFER')
+    if (adjusted[payment.payerId] === undefined || adjusted[payment.payeeId] === undefined) {
+      throw new Error('PAYMENT_MEMBER_BALANCE_MISSING')
+    }
+
+    const payerBalance = adjusted[payment.payerId] + payment.amountMinor
+    const payeeBalance = adjusted[payment.payeeId] - payment.amountMinor
+    if (!Number.isSafeInteger(payerBalance) || !Number.isSafeInteger(payeeBalance)) {
+      throw new Error('UNSAFE_MINOR_SUM')
+    }
+    adjusted[payment.payerId] = payerBalance
+    adjusted[payment.payeeId] = payeeBalance
+  }
+
+  return adjusted
 }
 
 function greedySettle(people: { id: string; net: Minor }[]): Transfer[] {

@@ -26,6 +26,7 @@ import {
 } from 'lucide-react'
 import 'leaflet/dist/leaflet.css'
 import {
+  applyConfirmedPayments,
   computeBalances,
   eligibleIds,
   formatMoney,
@@ -35,7 +36,7 @@ import {
   type ExpenseLite,
 } from './lib/money'
 import { buildUpiPaymentUrl, normalizeUpiId } from './lib/upi'
-import type { TripWorkspace } from './lib/trips'
+import type { TripPayment, TripWorkspace } from './lib/trips'
 import './App.css'
 
 type Tab = 'expenses' | 'route' | 'balances' | 'people'
@@ -120,6 +121,8 @@ export interface TripDashboardProps {
     longitude: number | null
   }) => Promise<void>
   onUpdateUpiId: (upiId: string | null) => Promise<void>
+  onReportPayment: (payeeUserId: string, amountMinor: number) => Promise<void>
+  onRespondToPayment: (paymentId: string, confirm: boolean) => Promise<void>
   onReviewRequest: (requestId: string, approve: boolean) => Promise<void>
   refreshing: boolean
 }
@@ -133,6 +136,8 @@ function App({
   onAddExpense,
   onAddStop,
   onUpdateUpiId,
+  onReportPayment,
+  onRespondToPayment,
   onReviewRequest,
   refreshing,
 }: TripDashboardProps) {
@@ -175,7 +180,16 @@ function App({
   }))
   const memberWindows = members.map(({ id, activeFrom, activeUntil }) => ({ id, activeFrom, activeUntil }))
 
-  const balances = computeBalances(members.map((member) => member.id), expenses)
+  const expenseBalances = computeBalances(members.map((member) => member.id), expenses)
+  const balances = {
+    ...expenseBalances,
+    net: applyConfirmedPayments(expenseBalances.net, workspace.payments.map((payment) => ({
+      payerId: payment.payer_user_id,
+      payeeId: payment.payee_user_id,
+      amountMinor: payment.amount_minor,
+      status: payment.status,
+    }))),
+  }
   const transfers = simplifyDebts(balances.net)
   const totalSpent = expenses.reduce((sum, expense) => sum + expense.amountMinor, 0)
   const currentBalance = balances.net[user.id] ?? 0
@@ -391,8 +405,11 @@ function App({
                   balances={balances}
                   transfers={transfers}
                   members={members}
+                  payments={workspace.payments}
                   userId={user.id}
                   tripName={workspace.trip.name}
+                  onReportPayment={onReportPayment}
+                  onRespondToPayment={onRespondToPayment}
                 />
               )}
               {activeTab === 'people' && (
@@ -767,15 +784,36 @@ function BalancePanel({
   balances,
   transfers,
   members,
+  payments,
   userId,
   tripName,
+  onReportPayment,
+  onRespondToPayment,
 }: {
   balances: ReturnType<typeof computeBalances>
   transfers: ReturnType<typeof simplifyDebts>
   members: Member[]
+  payments: TripPayment[]
   userId: string
   tripName: string
+  onReportPayment: (payeeUserId: string, amountMinor: number) => Promise<void>
+  onRespondToPayment: (paymentId: string, confirm: boolean) => Promise<void>
 }) {
+  const [paymentError, setPaymentError] = useState('')
+  const [busyPaymentId, setBusyPaymentId] = useState('')
+
+  async function runPaymentAction(id: string, action: () => Promise<void>) {
+    setPaymentError('')
+    setBusyPaymentId(id)
+    try {
+      await action()
+    } catch (error) {
+      setPaymentError(error instanceof Error ? error.message : 'Could not update this payment.')
+    } finally {
+      setBusyPaymentId('')
+    }
+  }
+
   return (
     <div className="balance-list">
       {members.map((member) => {
@@ -794,6 +832,10 @@ function BalancePanel({
           const from = members.find((member) => member.id === transfer.from)
           const to = members.find((member) => member.id === transfer.to)
           const canPay = transfer.from === userId
+          const pendingPayment = payments.find((payment) =>
+            payment.status === 'pending'
+            && payment.payer_user_id === transfer.from
+            && payment.payee_user_id === transfer.to)
           const paymentUrl = canPay && to?.upiId
             ? buildUpiPaymentUrl({
               payeeUpiId: to.upiId,
@@ -806,19 +848,82 @@ function BalancePanel({
             <div className="plan-transfer" key={`${transfer.from}-${transfer.to}`}>
               <span>{from?.name.split(' ')[0]} pays {to?.name.split(' ')[0]}</span>
               <strong>{formatMoney(transfer.amountMinor)}</strong>
-              {canPay && paymentUrl && (
-                <a className="pay-now-button" href={paymentUrl}>
-                  Pay now <ArrowUpRight size={14} />
-                </a>
-              )}
-              {canPay && !paymentUrl && <span className="payment-unavailable">UPI ID not added</span>}
+              {pendingPayment
+                ? <span className="payment-pending">Waiting for {to?.name.split(' ')[0] ?? 'recipient'} to confirm</span>
+                : canPay && (
+                  <>
+                    {paymentUrl
+                      ? <a className="pay-now-button" href={paymentUrl}>Pay now <ArrowUpRight size={14} /></a>
+                      : <span className="payment-unavailable">UPI ID not added</span>}
+                    <button
+                      className="payment-action-button"
+                      disabled={busyPaymentId === `report-${transfer.from}-${transfer.to}`}
+                      onClick={() => void runPaymentAction(
+                        `report-${transfer.from}-${transfer.to}`,
+                        () => onReportPayment(transfer.to, transfer.amountMinor),
+                      )}
+                      type="button"
+                    >
+                      {busyPaymentId === `report-${transfer.from}-${transfer.to}` ? 'Saving…' : 'I’ve paid'}
+                    </button>
+                  </>
+                )}
             </div>
           )
         })}
         {transfers.some((transfer) => transfer.from === userId) && (
-          <p className="payment-disclaimer">Pay now opens a UPI app with the amount filled in. Enter your UPI PIN only in that app; TripSplit cannot verify or record completed payments.</p>
+          <p className="payment-disclaimer">Pay now opens a UPI app with the amount filled in. After you send it, select “I’ve paid”; the recipient must confirm it before balances update. TripSplit does not verify bank transactions.</p>
         )}
       </div>
+      {paymentError && <p className="form-error payment-error" role="alert">{paymentError}</p>}
+      {payments.length > 0 && (
+        <section className="payment-history" aria-label="Payment activity">
+          <h3>Payment activity</h3>
+          {payments.map((payment) => {
+            const payer = members.find((member) => member.id === payment.payer_user_id)
+            const payee = members.find((member) => member.id === payment.payee_user_id)
+            const isPayee = payment.payee_user_id === userId
+            const actionId = `review-${payment.id}`
+            return (
+              <article className="payment-history-row" key={payment.id}>
+                <div className="payment-history-summary">
+                  <strong>{payer?.name ?? 'Former member'} → {payee?.name ?? 'Former member'}</strong>
+                  <span>{formatMoney(payment.amount_minor)}</span>
+                </div>
+                {payment.status === 'pending' ? (
+                  <div className="payment-history-status">
+                    <span>{isPayee ? 'Payer reported this as paid.' : 'Awaiting recipient confirmation.'}</span>
+                    {isPayee && (
+                      <div className="payment-history-actions">
+                        <button
+                          className="payment-action-button"
+                          disabled={busyPaymentId === actionId}
+                          onClick={() => void runPaymentAction(actionId, () => onRespondToPayment(payment.id, true))}
+                          type="button"
+                        >
+                          {busyPaymentId === actionId ? 'Saving…' : 'Confirm received'}
+                        </button>
+                        <button
+                          className="payment-action-button secondary"
+                          disabled={busyPaymentId === actionId}
+                          onClick={() => void runPaymentAction(actionId, () => onRespondToPayment(payment.id, false))}
+                          type="button"
+                        >
+                          Not received
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                ) : (
+                  <span className={`payment-status ${payment.status}`}>
+                    {payment.status === 'confirmed' ? 'Recipient confirmed' : 'Recipient did not confirm'}
+                  </span>
+                )}
+              </article>
+            )
+          })}
+        </section>
+      )}
     </div>
   )
 }

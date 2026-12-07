@@ -6,6 +6,7 @@ import type {
   ProfileUpiIdRow,
   TripExpenseRow,
   TripMemberRow,
+  TripPaymentRow,
   TripRow,
   TripStopRow,
 } from './database.types'
@@ -28,6 +29,8 @@ export interface TripStop extends TripStopRow {
   coordinates: [number, number] | null
 }
 
+export type TripPayment = TripPaymentRow
+
 export interface PendingJoinRequest extends JoinRequestRow {
   name: string
   email: string
@@ -37,6 +40,7 @@ export interface TripWorkspace {
   trip: TripRow
   members: TripMember[]
   expenses: TripExpense[]
+  payments: TripPayment[]
   stops: TripStop[]
   requests: PendingJoinRequest[]
 }
@@ -73,16 +77,18 @@ export async function loadMyTrips(userId: string): Promise<MyTrip[]> {
 
 export async function loadTripWorkspace(tripId: string): Promise<TripWorkspace> {
   const client = requireSupabase()
-  const [tripResult, memberResult, expenseResult, stopResult] = await Promise.all([
+  const [tripResult, memberResult, expenseResult, stopResult, paymentResult] = await Promise.all([
     client.from('trips').select('*').eq('id', tripId).single(),
     client.from('trip_members').select('*').eq('trip_id', tripId).order('joined_at'),
     client.from('trip_expenses').select('*').eq('trip_id', tripId).order('spent_on', { ascending: false }),
     client.from('trip_stops').select('*').eq('trip_id', tripId).order('position'),
+    client.from('trip_payments').select('*').eq('trip_id', tripId).order('created_at', { ascending: false }),
   ])
   const trip = unwrap(tripResult)
   const memberships = unwrap(memberResult)
   const expenses = unwrap(expenseResult)
   const stops = unwrap(stopResult)
+  const payments = unwrap(paymentResult)
   const memberIds = memberships.map(({ user_id }) => user_id)
   const [requestResult, splitResult, upiResult] = await Promise.all([
     client.from('trip_join_requests').select('*').eq('trip_id', tripId).eq('status', 'pending').order('requested_at'),
@@ -134,6 +140,7 @@ export async function loadTripWorkspace(tripId: string): Promise<TripWorkspace> 
     trip,
     members,
     expenses: tripExpenses,
+    payments,
     stops: stops.map((stop) => ({
       ...stop,
       coordinates: stop.latitude === null || stop.longitude === null
@@ -194,4 +201,22 @@ export async function addTripExpense(
 ) {
   const client = requireSupabase()
   return unwrap(await client.rpc('create_trip_expense', { p_trip_id: tripId, ...expense }))
+}
+
+export async function createTripPayment(tripId: string, payeeUserId: string, amountMinor: number) {
+  const client = requireSupabase()
+  return unwrap(await client.rpc('create_trip_payment', {
+    p_trip_id: tripId,
+    p_payee_user_id: payeeUserId,
+    p_amount_minor: amountMinor,
+  }))
+}
+
+export async function respondToTripPayment(paymentId: string, confirm: boolean) {
+  const client = requireSupabase()
+  const { error } = await client.rpc('respond_to_trip_payment', {
+    p_payment_id: paymentId,
+    p_confirm: confirm,
+  })
+  if (error) throw new Error(error.message)
 }

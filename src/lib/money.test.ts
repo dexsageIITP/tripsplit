@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  applyConfirmedPayments,
   checkExact,
   computeBalances,
   eligibleIds,
@@ -52,6 +53,19 @@ describe('money helpers', () => {
       ...expenses[0],
       splits: [{ memberId: 'aman', shareMinor: 4000 }, { memberId: 'riya', shareMinor: 5000 }],
     }])).toThrow('SPLITS_DO_NOT_MATCH_EXPENSE')
+  })
+
+  it('only offsets balances for recipient-confirmed payments', () => {
+    const net = { aman: -1000, riya: 1000 }
+    const adjusted = applyConfirmedPayments(net, [
+      { payerId: 'aman', payeeId: 'riya', amountMinor: 400, status: 'confirmed' },
+      { payerId: 'aman', payeeId: 'riya', amountMinor: 300, status: 'pending' },
+      { payerId: 'aman', payeeId: 'riya', amountMinor: 200, status: 'declined' },
+    ])
+
+    expect(adjusted).toEqual({ aman: -600, riya: 600 })
+    expect(net).toEqual({ aman: -1000, riya: 1000 })
+    expect(simplifyDebts(adjusted)).toEqual([{ from: 'aman', to: 'riya', amountMinor: 600 }])
   })
 
   it('reduces circular balances to no transfers and finds an exact minimum plan', () => {

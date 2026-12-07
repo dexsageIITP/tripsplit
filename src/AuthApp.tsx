@@ -6,12 +6,14 @@ import type { JoinRequestRow } from './lib/database.types'
 import {
   addTripExpense,
   addTripStop,
+  createTripPayment,
   createTrip,
   deleteTrip,
   loadMyTrips,
   loadTripWorkspace,
   requestToJoin,
   reviewJoinRequest,
+  respondToTripPayment,
   saveUserUpiId,
   type MyTrip,
   type TripWorkspace,
@@ -235,6 +237,7 @@ function SignedInApp({ session }: { session: Session }) {
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_join_requests', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_stops', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_expenses', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_payments', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
       .subscribe()
     return () => { void supabase?.removeChannel(channel) }
   }, [refreshWorkspace, selectedTripId])
@@ -301,6 +304,16 @@ function SignedInApp({ session }: { session: Session }) {
     await refreshWorkspace()
   }
 
+  async function handleReportPayment(payeeUserId: string, amountMinor: number) {
+    await createTripPayment(workspace!.trip.id, payeeUserId, amountMinor)
+    await refreshWorkspace()
+  }
+
+  async function handleRespondToPayment(paymentId: string, confirm: boolean) {
+    await respondToTripPayment(paymentId, confirm)
+    await refreshWorkspace()
+  }
+
   async function handleReviewRequest(requestId: string, approve: boolean) {
     await reviewJoinRequest(requestId, approve)
     await Promise.all([refreshWorkspace(), refreshTrips()])
@@ -357,6 +370,8 @@ function SignedInApp({ session }: { session: Session }) {
         onRefresh={refreshWorkspace}
         onAddExpense={handleAddExpense}
         onAddStop={handleAddStop}
+        onReportPayment={handleReportPayment}
+        onRespondToPayment={handleRespondToPayment}
         onUpdateUpiId={handleUpdateUpiId}
         onReviewRequest={handleReviewRequest}
         refreshing={refreshing}

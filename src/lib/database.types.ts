@@ -78,6 +78,17 @@ export type ExpenseSplitRow = {
   share_minor: number
 }
 
+export type TripPaymentRow = {
+  id: string
+  trip_id: string
+  payer_user_id: string
+  payee_user_id: string
+  amount_minor: number
+  status: 'pending' | 'confirmed' | 'declined'
+  created_at: string
+  responded_at: string | null
+}
+
 export interface Database {
   public: {
     Tables: {
@@ -89,6 +100,7 @@ export interface Database {
       trip_stops: Table<TripStopRow>
       trip_expenses: Table<TripExpenseRow>
       trip_expense_splits: Table<ExpenseSplitRow>
+      trip_payments: Table<TripPaymentRow>
     }
     Views: Record<string, never>
     Functions: {
@@ -124,6 +136,14 @@ export interface Database {
           p_splits: { user_id: string; share_minor: number }[]
         }
         Returns: string
+      }
+      create_trip_payment: {
+        Args: { p_trip_id: string; p_payee_user_id: string; p_amount_minor: number }
+        Returns: string
+      }
+      respond_to_trip_payment: {
+        Args: { p_payment_id: string; p_confirm: boolean }
+        Returns: undefined
       }
     }
     Enums: Record<string, never>
