@@ -68,7 +68,9 @@ const memberColors = ['violet', 'coral', 'blue', 'green']
 
 export async function loadMyTrips(userId: string): Promise<MyTrip[]> {
   const client = requireSupabase()
-  const memberships = unwrap(await client.from('trip_members').select('trip_id, role').eq('user_id', userId))
+  const today = new Date().toISOString().slice(0, 10)
+  const memberships = unwrap(await client.from('trip_members').select('trip_id, role, active_until').eq('user_id', userId))
+    .filter(({ active_until }) => active_until === null || active_until >= today)
   if (memberships.length === 0) return []
   const trips = unwrap(await client.from('trips').select('*').in('id', memberships.map(({ trip_id }) => trip_id)).order('starts_on'))
   const rolesByTrip = new Map(memberships.map(({ trip_id, role }) => [trip_id, role]))
@@ -151,9 +153,48 @@ export async function loadTripWorkspace(tripId: string): Promise<TripWorkspace> 
   }
 }
 
-export async function createTrip(name: string, startsOn: string, endsOn: string) {
+export async function createTrip(
+  name: string,
+  origin: string,
+  destination: string,
+  startsOn: string,
+  endsOn: string,
+  currency: string,
+) {
   const client = requireSupabase()
-  return unwrap(await client.rpc('create_trip', { p_name: name, p_starts_on: startsOn, p_ends_on: endsOn }))
+  return unwrap(await client.rpc('create_trip', {
+    p_name: name,
+    p_origin: origin,
+    p_destination: destination,
+    p_starts_on: startsOn,
+    p_ends_on: endsOn,
+    p_currency: currency,
+  }))
+}
+
+export async function updateTripSettings(
+  tripId: string,
+  settings: Omit<Database['public']['Functions']['update_trip_settings']['Args'], 'p_trip_id'>,
+) {
+  const client = requireSupabase()
+  const { error } = await client.rpc('update_trip_settings', { p_trip_id: tripId, ...settings })
+  if (error) throw new Error(error.message)
+}
+
+export async function setTripMemberActiveUntil(tripId: string, userId: string, activeUntil: string | null) {
+  const client = requireSupabase()
+  const { error } = await client.rpc('set_trip_member_active_until', {
+    p_trip_id: tripId,
+    p_user_id: userId,
+    p_active_until: activeUntil,
+  })
+  if (error) throw new Error(error.message)
+}
+
+export async function closeTrip(tripId: string) {
+  const client = requireSupabase()
+  const { error } = await client.rpc('close_trip', { p_trip_id: tripId })
+  if (error) throw new Error(error.message)
 }
 
 export async function deleteTrip(tripId: string) {
@@ -193,6 +234,27 @@ export async function addTripStop(
 ) {
   const client = requireSupabase()
   return unwrap(await client.rpc('add_trip_stop', { p_trip_id: tripId, ...stop }))
+}
+
+export async function updateTripStop(
+  stopId: string,
+  stop: Omit<Database['public']['Functions']['update_trip_stop']['Args'], 'p_stop_id'>,
+) {
+  const client = requireSupabase()
+  const { error } = await client.rpc('update_trip_stop', { p_stop_id: stopId, ...stop })
+  if (error) throw new Error(error.message)
+}
+
+export async function deleteTripStop(stopId: string) {
+  const client = requireSupabase()
+  const { error } = await client.rpc('delete_trip_stop', { p_stop_id: stopId })
+  if (error) throw new Error(error.message)
+}
+
+export async function reorderTripStops(tripId: string, stopIds: string[]) {
+  const client = requireSupabase()
+  const { error } = await client.rpc('reorder_trip_stops', { p_trip_id: tripId, p_stop_ids: stopIds })
+  if (error) throw new Error(error.message)
 }
 
 export async function addTripExpense(

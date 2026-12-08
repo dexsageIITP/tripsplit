@@ -22,6 +22,107 @@
   width: 100%;
 }
 
+.brand {
+  align-items: center;
+  color: var(--brand-900);
+  display: flex;
+  font-size: 21px;
+  font-weight: 800;
+  gap: 9px;
+  letter-spacing: -1px;
+  padding: 0 10px;
+  text-decoration: none;
+}
+
+.brand-mark {
+  align-items: center;
+  background: var(--brand-900);
+  border-radius: 10px;
+  color: white;
+  display: inline-flex;
+  height: 34px;
+  justify-content: center;
+  width: 34px;
+}
+
+.brand-light {
+  color: #7772a5;
+  font-weight: 500;
+}
+
+.account-info-menu {
+  position: relative;
+}
+
+.account-info-trigger {
+  align-items: center;
+  background: #fff;
+  border: 1px solid #e9e8ef;
+  border-radius: 9px;
+  color: #77758d;
+  cursor: pointer;
+  display: inline-flex;
+  height: 35px;
+  justify-content: center;
+  list-style: none;
+  width: 35px;
+}
+
+.account-info-trigger::-webkit-details-marker {
+  display: none;
+}
+
+.account-info-menu[open] > .account-info-trigger {
+  color: var(--brand-700);
+}
+
+.account-info-popover {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 12px 32px rgb(34 31 71 / 14%);
+  color: var(--ink);
+  padding: 16px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  width: min(280px, calc(100vw - 32px));
+  z-index: 20;
+}
+
+.account-info-popover > strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 12px;
+}
+
+.account-info-popover dl {
+  display: grid;
+  gap: 8px 12px;
+  grid-template-columns: 66px minmax(0, 1fr);
+  margin: 0;
+}
+
+.account-info-popover dt {
+  color: var(--ink-muted);
+  font-size: 11px;
+}
+
+.account-info-popover dd {
+  font-size: 11px;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 760px) {
+  .account-info-popover {
+    position: fixed;
+    right: 12px;
+    top: 66px;
+    width: min(320px, calc(100vw - 24px));
+  }
+}
+
 .auth-brand {
   margin: 0 0 34px -10px;
   padding: 0;

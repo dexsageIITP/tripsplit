@@ -1,21 +1,27 @@
-import { useCallback, useEffect, useState, type ComponentProps, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { ArrowUpRight, Compass, LoaderCircle, LockKeyhole, Mail, Plus, Trash2, UsersRound, WalletCards } from 'lucide-react'
-import App, { AccountInfoMenu } from './App'
-import DemoExperience from './DemoExperience'
+import AccountInfoMenu from './AccountInfoMenu'
+import type { TripDashboardProps } from './App'
 import type { JoinRequestRow } from './lib/database.types'
 import {
   addTripExpense,
   addTripStop,
+  closeTrip,
   createTripPayment,
   createTrip,
   deleteTrip,
   loadMyTrips,
   loadTripWorkspace,
   requestToJoin,
+  reorderTripStops,
   reviewJoinRequest,
   respondToTripPayment,
+  setTripMemberActiveUntil,
   saveUserUpiId,
+  updateTripSettings,
+  updateTripStop,
+  deleteTripStop,
   type MyTrip,
   type TripWorkspace,
 } from './lib/trips'
@@ -23,6 +29,9 @@ import { normalizeUpiId } from './lib/upi'
 import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './auth.css'
 import './demo.css'
+
+const App = lazy(() => import('./App'))
+const DemoExperience = lazy(() => import('./DemoExperience'))
 
 interface MyJoinRequest extends JoinRequestRow {
   tripName: string
@@ -46,7 +55,9 @@ export default function AuthApp() {
   const [session, setSession] = useState<Session | null>(null)
   const [loading, setLoading] = useState(Boolean(supabase))
   const [startupError, setStartupError] = useState('')
-  const [entryMode, setEntryMode] = useState<'home' | 'demo' | 'usage'>('home')
+  const [entryMode, setEntryMode] = useState<'home' | 'demo' | 'usage'>(() =>
+    new URLSearchParams(window.location.search).has('join') ? 'usage' : 'home',
+  )
 
   useEffect(() => {
     if (!supabase) return
@@ -70,7 +81,7 @@ export default function AuthApp() {
 
   if (loading) return <WithGitHubLink><LoadingScreen /></WithGitHubLink>
   if (session) return <WithGitHubLink><SignedInApp key={session.user.id} session={session} /></WithGitHubLink>
-  if (entryMode === 'demo') return <WithGitHubLink><DemoExperience onExit={() => setEntryMode('home')} /></WithGitHubLink>
+  if (entryMode === 'demo') return <WithGitHubLink><Suspense fallback={<LoadingScreen />}><DemoExperience onExit={() => setEntryMode('home')} /></Suspense></WithGitHubLink>
   if (entryMode === 'usage') {
     if (startupError) return <WithGitHubLink><StatusScreen title="Could not start TripSplit" message={startupError} onBack={() => setEntryMode('home')} /></WithGitHubLink>
     if (!isSupabaseConfigured || !supabase) return <WithGitHubLink><SetupRequired onBack={() => setEntryMode('home')} /></WithGitHubLink>
@@ -187,7 +198,10 @@ function AuthScreen({ onBack }: { onBack: () => void }) {
         const { data, error: signUpError } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { data: { full_name: name.trim(), upi_id: normalizeUpiId(upiId) } },
+          options: {
+            data: { full_name: name.trim(), upi_id: normalizeUpiId(upiId) },
+            emailRedirectTo: window.location.href,
+          },
         })
         if (signUpError) throw signUpError
         if (!data.session) setNotice('Check your email to confirm your account, then come back here to sign in.')
@@ -210,7 +224,7 @@ function AuthScreen({ onBack }: { onBack: () => void }) {
     try {
       const { error: signInError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo: window.location.origin },
+        options: { redirectTo: `${window.location.origin}${window.location.search}` },
       })
       if (signInError) throw signInError
     } catch (caught) {
@@ -273,6 +287,7 @@ function SignedInApp({ session }: { session: Session }) {
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const workspaceRequestId = useRef(0)
   const user = session.user
 
   const refreshTrips = useCallback(async () => {
@@ -292,7 +307,11 @@ function SignedInApp({ session }: { session: Session }) {
       const tripNames = new Map((requestTrips.data ?? []).map((trip) => [trip.id, trip.name]))
       setTrips(tripRows)
       setRequests(pendingRequests.map((request) => ({ ...request, tripName: tripNames.get(request.trip_id) ?? 'Trip' })))
-      if (selectedTripId && !tripRows.some((trip) => trip.id === selectedTripId)) setSelectedTripId('')
+      if (selectedTripId && !tripRows.some((trip) => trip.id === selectedTripId)) {
+        workspaceRequestId.current += 1
+        setSelectedTripId('')
+        setWorkspace(null)
+      }
       setError('')
     } catch (caught) {
       setError(messageFrom(caught))
@@ -303,14 +322,19 @@ function SignedInApp({ session }: { session: Session }) {
 
   const refreshWorkspace = useCallback(async () => {
     if (!selectedTripId) return
+    const requestId = ++workspaceRequestId.current
     setRefreshing(true)
     try {
-      setWorkspace(await loadTripWorkspace(selectedTripId))
+      const nextWorkspace = await loadTripWorkspace(selectedTripId)
+      if (requestId !== workspaceRequestId.current) return
+      setWorkspace(nextWorkspace)
       setError('')
     } catch (caught) {
+      if (requestId !== workspaceRequestId.current) return
       setError(messageFrom(caught))
       setWorkspace(null)
     } finally {
+      if (requestId !== workspaceRequestId.current) return
       setRefreshing(false)
       setLoading(false)
     }
@@ -324,6 +348,7 @@ function SignedInApp({ session }: { session: Session }) {
     if (!supabase || !selectedTripId) return
     const channel = supabase
       .channel(`trip-workspace-${selectedTripId}`)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter: `id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_members', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_join_requests', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
       .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_stops', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
@@ -350,8 +375,8 @@ function SignedInApp({ session }: { session: Session }) {
     if (signOutError) throw signOutError
   }
 
-  async function handleCreateTrip(name: string, startsOn: string, endsOn: string) {
-    const id = await createTrip(name, startsOn, endsOn)
+  async function handleCreateTrip(name: string, origin: string, destination: string, startsOn: string, endsOn: string, currency: string) {
+    const id = await createTrip(name, origin, destination, startsOn, endsOn, currency)
     setNotice('Trip created. Share its group code from the People tab.')
     await refreshTrips()
     await selectTrip(id)
@@ -369,7 +394,7 @@ function SignedInApp({ session }: { session: Session }) {
     setNotice('Trip deleted. Its members, stops, expenses, and join requests were also removed.')
   }
 
-  async function handleAddExpense(expense: Parameters<NonNullable<ComponentProps<typeof App>['onAddExpense']>>[0]) {
+  async function handleAddExpense(expense: Parameters<TripDashboardProps['onAddExpense']>[0]) {
     await addTripExpense(workspace!.trip.id, {
       p_title: expense.title,
       p_amount_minor: expense.amountMinor,
@@ -377,22 +402,71 @@ function SignedInApp({ session }: { session: Session }) {
       p_spent_on: expense.spentOn,
       p_category: expense.category,
       p_splits: expense.splits.map((split) => ({ user_id: split.memberId, share_minor: split.shareMinor })),
+      p_is_fixed: expense.isFixed,
+      p_split_type: expense.splitType,
     })
     await refreshWorkspace()
   }
 
-  async function handleAddStop(stop: Parameters<NonNullable<ComponentProps<typeof App>['onAddStop']>>[0]) {
+  async function handleAddStop(stop: Parameters<TripDashboardProps['onAddStop']>[0]) {
     await addTripStop(workspace!.trip.id, {
+      p_before_stop_id: stop.beforeStopId,
       p_city: stop.city,
       p_detail: stop.detail,
-      p_visit_date: stop.visitDate,
-      p_transport: stop.transport,
-      p_duration: stop.duration,
-      p_icon: '📍',
+      p_arrival_at: stop.arrivalAt,
+      p_departure_at: stop.departureAt,
+      p_stay_duration: stop.stayDuration,
+      p_travel_mode: stop.travelMode,
       p_latitude: stop.latitude,
       p_longitude: stop.longitude,
     })
     await refreshWorkspace()
+  }
+
+  async function handleUpdateTripSettings(settings: Parameters<TripDashboardProps['onUpdateTripSettings']>[0]) {
+    await updateTripSettings(workspace!.trip.id, {
+      p_name: settings.name,
+      p_origin: settings.origin,
+      p_destination: settings.destination,
+      p_starts_on: settings.startsOn,
+      p_ends_on: settings.endsOn,
+      p_currency: settings.currency,
+    })
+    await Promise.all([refreshWorkspace(), refreshTrips()])
+  }
+
+  async function handleUpdateTripStop(stopId: string, stop: Parameters<TripDashboardProps['onUpdateTripStop']>[1]) {
+    await updateTripStop(stopId, {
+      p_city: stop.city,
+      p_detail: stop.detail,
+      p_arrival_at: stop.arrivalAt,
+      p_departure_at: stop.departureAt,
+      p_stay_duration: stop.stayDuration,
+      p_travel_mode: stop.travelMode,
+      p_latitude: stop.latitude,
+      p_longitude: stop.longitude,
+    })
+    await refreshWorkspace()
+  }
+
+  async function handleDeleteTripStop(stopId: string) {
+    await deleteTripStop(stopId)
+    await refreshWorkspace()
+  }
+
+  async function handleReorderTripStops(stopIds: string[]) {
+    await reorderTripStops(workspace!.trip.id, stopIds)
+    await refreshWorkspace()
+  }
+
+  async function handleSetMemberActiveUntil(memberId: string, activeUntil: string | null) {
+    await setTripMemberActiveUntil(workspace!.trip.id, memberId, activeUntil)
+    await Promise.all([refreshWorkspace(), refreshTrips()])
+  }
+
+  async function handleCloseTrip() {
+    await closeTrip(workspace!.trip.id)
+    await Promise.all([refreshWorkspace(), refreshTrips()])
   }
 
   async function handleReportPayment(payeeUserId: string, amountMinor: number) {
@@ -416,22 +490,25 @@ function SignedInApp({ session }: { session: Session }) {
   }
 
   function changeTrip() {
+    workspaceRequestId.current += 1
     setWorkspace(null)
     setSelectedTripId('')
     setNotice('')
   }
 
   async function selectTrip(tripId: string) {
+    const requestId = ++workspaceRequestId.current
     setWorkspace(null)
     setSelectedTripId(tripId)
     setLoading(true)
     setError('')
     try {
-      setWorkspace(await loadTripWorkspace(tripId))
+      const nextWorkspace = await loadTripWorkspace(tripId)
+      if (requestId === workspaceRequestId.current) setWorkspace(nextWorkspace)
     } catch (caught) {
-      setError(messageFrom(caught))
+      if (requestId === workspaceRequestId.current) setError(messageFrom(caught))
     } finally {
-      setLoading(false)
+      if (requestId === workspaceRequestId.current) setLoading(false)
     }
   }
 
@@ -453,20 +530,28 @@ function SignedInApp({ session }: { session: Session }) {
   if ((loading && trips.length === 0 && !workspace) || (selectedTripId && !workspace)) return <LoadingScreen />
   if (workspace) {
     return (
-      <App
-        user={user}
-        workspace={workspace}
-        onChangeTrip={changeTrip}
-        onSignOut={handleSignOut}
-        onRefresh={refreshWorkspace}
-        onAddExpense={handleAddExpense}
-        onAddStop={handleAddStop}
-        onReportPayment={handleReportPayment}
-        onRespondToPayment={handleRespondToPayment}
-        onUpdateUpiId={handleUpdateUpiId}
-        onReviewRequest={handleReviewRequest}
-        refreshing={refreshing}
-      />
+      <Suspense fallback={<LoadingScreen />}>
+        <App
+          user={user}
+          workspace={workspace}
+          onChangeTrip={changeTrip}
+          onSignOut={handleSignOut}
+          onRefresh={refreshWorkspace}
+          onAddExpense={handleAddExpense}
+          onAddStop={handleAddStop}
+          onReportPayment={handleReportPayment}
+          onRespondToPayment={handleRespondToPayment}
+          onUpdateUpiId={handleUpdateUpiId}
+          onReviewRequest={handleReviewRequest}
+          onUpdateTripSettings={handleUpdateTripSettings}
+          onUpdateTripStop={handleUpdateTripStop}
+          onDeleteTripStop={handleDeleteTripStop}
+          onReorderTripStops={handleReorderTripStops}
+          onSetMemberActiveUntil={handleSetMemberActiveUntil}
+          onCloseTrip={handleCloseTrip}
+          refreshing={refreshing}
+        />
+      </Suspense>
     )
   }
   return (
@@ -508,16 +593,19 @@ function TripPicker({
   error: string
   notice: string
   onSelect: (tripId: string) => void
-  onCreateTrip: (name: string, startsOn: string, endsOn: string) => Promise<void>
+  onCreateTrip: (name: string, origin: string, destination: string, startsOn: string, endsOn: string, currency: string) => Promise<void>
   onDeleteTrip: (tripId: string) => Promise<void>
   onJoin: (code: string) => Promise<void>
   onSignOut: () => void
   onRefresh: () => void
 }) {
   const [name, setName] = useState('')
+  const [origin, setOrigin] = useState('')
+  const [destination, setDestination] = useState('')
+  const [currency, setCurrency] = useState('INR')
   const [startsOn, setStartsOn] = useState(todayString())
   const [endsOn, setEndsOn] = useState(futureDate(3))
-  const [code, setCode] = useState('')
+  const [code, setCode] = useState(() => new URLSearchParams(window.location.search).get('join')?.toUpperCase() ?? '')
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
 
@@ -555,7 +643,7 @@ function TripPicker({
               <div className="trip-choice-row" key={trip.id}>
                 <button className="trip-choice" onClick={() => onSelect(trip.id)} type="button">
                   <span className="trip-choice-icon"><Compass size={19} /></span>
-                  <span><strong>{trip.name}</strong><small>{shortPickerDate(trip.starts_on)} – {shortPickerDate(trip.ends_on)}</small></span>
+                  <span><strong>{trip.name}</strong><small>{trip.origin || 'Origin not set'} → {trip.destination || 'Destination not set'} · {shortPickerDate(trip.starts_on)} – {shortPickerDate(trip.ends_on)} · {trip.currency}{trip.status === 'closed' ? ' · Closed' : ''}</small></span>
                   <ArrowUpRight size={17} />
                 </button>
                 {trip.is_admin && (
@@ -587,16 +675,21 @@ function TripPicker({
         <div className="picker-grid">
           <form className="picker-card" onSubmit={(event) => {
             event.preventDefault()
-            void runAction(async () => onCreateTrip(name, startsOn, endsOn))
+            void runAction(async () => onCreateTrip(name, origin, destination, startsOn, endsOn, currency))
           }}>
             <div className="picker-card-icon"><Plus size={18} /></div>
             <h2>Create a trip</h2>
             <p>You’ll be the admin and can approve people joining with your group code.</p>
             <label className="auth-field"><span>Trip name</span><input maxLength={80} minLength={2} onChange={(event) => setName(event.target.value)} placeholder="e.g. Rajasthan trip" required value={name} /></label>
             <div className="form-two-col">
+              <label className="auth-field"><span>Origin</span><input maxLength={100} onChange={(event) => setOrigin(event.target.value)} placeholder="e.g. Delhi" required value={origin} /></label>
+              <label className="auth-field"><span>Destination</span><input maxLength={100} onChange={(event) => setDestination(event.target.value)} placeholder="e.g. Udaipur" required value={destination} /></label>
+            </div>
+            <div className="form-two-col">
               <label className="auth-field"><span>Starts</span><input onChange={(event) => setStartsOn(event.target.value)} required type="date" value={startsOn} /></label>
               <label className="auth-field"><span>Ends</span><input min={startsOn} onChange={(event) => setEndsOn(event.target.value)} required type="date" value={endsOn} /></label>
             </div>
+            <label className="auth-field"><span>Base currency</span><select onChange={(event) => setCurrency(event.target.value)} value={currency}><option value="INR">INR · Indian rupee</option><option value="USD">USD · US dollar</option><option value="EUR">EUR · euro</option><option value="GBP">GBP · British pound</option><option value="CAD">CAD · Canadian dollar</option><option value="AUD">AUD · Australian dollar</option></select></label>
             <button className="primary-button picker-submit" disabled={busy} type="submit">{busy ? 'Creating…' : 'Create trip'}<ArrowUpRight size={15} /></button>
           </form>
           <form className="picker-card" onSubmit={(event) => {

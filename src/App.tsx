@@ -1,6 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { divIcon } from 'leaflet'
-import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
+import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -18,14 +16,13 @@ import {
   RefreshCw,
   Route,
   Sparkles,
-  UserRound,
   UsersRound,
   WalletCards,
   X,
 } from 'lucide-react'
-import 'leaflet/dist/leaflet.css'
 import {
   applyConfirmedPayments,
+  checkExact,
   computeBalances,
   eligibleIds,
   formatMoney,
@@ -36,9 +33,14 @@ import {
   type Transfer,
 } from './lib/money'
 import { findPendingTripPayment } from './lib/payment-status'
+import type { RouteStop } from './lib/map-types'
 import { normalizeUpiId } from './lib/upi'
 import type { TripPayment, TripWorkspace } from './lib/trips'
+import AccountInfoMenu from './AccountInfoMenu'
 import './App.css'
+
+const RouteMap = lazy(() => import('./TripMap').then(({ RouteMap: Component }) => ({ default: Component })))
+const StopLocationMap = lazy(() => import('./TripMap').then(({ StopLocationMap: Component }) => ({ default: Component })))
 
 type Tab = 'expenses' | 'route' | 'balances' | 'people'
 type Category = 'Stay' | 'Food' | 'Transport' | 'Activities' | 'Shopping' | 'Other'
@@ -54,6 +56,7 @@ interface Member {
   name: string
   initials: string
   role: 'Admin' | 'Member'
+  joinedAt: string
   activeFrom: string
   activeUntil: string | null
   color: string
@@ -63,6 +66,8 @@ interface Member {
 type Expense = Omit<ExpenseLite, 'category'> & {
   title: string
   category: Category
+  isFixed: boolean
+  splitType: 'equal' | 'exact'
 }
 
 const navigation: { id: Tab; label: string; icon: typeof ReceiptText }[] = [
@@ -82,6 +87,7 @@ const categoryIcon: Record<Category, string> = {
 }
 
 const defaultMapCenter: [number, number] = [20.5937, 78.9629]
+const routeDateTimeFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' })
 
 function shortDate(date: string) {
   const [, month, day] = date.split('-')
@@ -90,9 +96,9 @@ function shortDate(date: string) {
   )
 }
 
-function signedMoney(value: number) {
-  if (value === 0) return formatMoney(0)
-  return `${value > 0 ? '+' : '−'}${formatMoney(Math.abs(value))}`
+function signedMoney(value: number, currency: string) {
+  if (value === 0) return formatMoney(0, currency)
+  return `${value > 0 ? '+' : '−'}${formatMoney(Math.abs(value), currency)}`
 }
 
 function tripDays(startsOn: string, endsOn: string) {
@@ -119,14 +125,38 @@ export interface TripDashboardProps {
   onRefresh: () => Promise<void>
   onAddExpense: (expense: Omit<Expense, 'id'>) => Promise<void>
   onAddStop: (stop: {
+    beforeStopId: string | null
     city: string
     detail: string
-    visitDate: string
-    transport: string
-    duration: string
+    arrivalAt: string | null
+    departureAt: string | null
+    stayDuration: string
+    travelMode: string
     latitude: number | null
     longitude: number | null
   }) => Promise<void>
+  onUpdateTripSettings: (settings: {
+    name: string
+    origin: string
+    destination: string
+    startsOn: string
+    endsOn: string
+    currency: string
+  }) => Promise<void>
+  onUpdateTripStop: (stopId: string, stop: {
+    city: string
+    detail: string
+    arrivalAt: string | null
+    departureAt: string | null
+    stayDuration: string
+    travelMode: string
+    latitude: number | null
+    longitude: number | null
+  }) => Promise<void>
+  onDeleteTripStop: (stopId: string) => Promise<void>
+  onReorderTripStops: (stopIds: string[]) => Promise<void>
+  onSetMemberActiveUntil: (userId: string, activeUntil: string | null) => Promise<void>
+  onCloseTrip: () => Promise<void>
   onUpdateUpiId: (upiId: string | null) => Promise<void>
   onReportPayment: (payeeUserId: string, amountMinor: number) => Promise<void>
   onRespondToPayment: (paymentId: string, confirm: boolean) => Promise<void>
@@ -149,6 +179,12 @@ function App({
   onReportPayment,
   onRespondToPayment,
   onReviewRequest,
+  onUpdateTripSettings,
+  onUpdateTripStop,
+  onDeleteTripStop,
+  onReorderTripStops,
+  onSetMemberActiveUntil,
+  onCloseTrip,
   refreshing,
   demoMode = false,
   onExitDemo,
@@ -160,30 +196,43 @@ function App({
   const [amount, setAmount] = useState('')
   const [title, setTitle] = useState('')
   const [category, setCategory] = useState<Category>('Food')
+  const [splitMode, setSplitMode] = useState<'equal' | 'exact'>('equal')
+  const [selectedMemberIds, setSelectedMemberIds] = useState<string[]>([])
+  const [exactShares, setExactShares] = useState<Record<string, string>>({})
+  const [isFixed, setIsFixed] = useState(false)
   const [spentOn, setSpentOn] = useState(workspace.trip.starts_on)
   const [paidBy, setPaidBy] = useState(user.id)
   const [dashboardError, setDashboardError] = useState('')
   const [demoPayments, setDemoPayments] = useState<TripPayment[]>([])
-  const members: Member[] = workspace.members.map((member) => ({
+  const currency = workspace.trip.currency
+  useEffect(() => {
+    if (workspace.trip.status === 'closed') setActiveTab('balances')
+  }, [workspace.trip.status])
+  const members = useMemo<Member[]>(() => workspace.members.map((member) => ({
     id: member.user_id,
     name: member.name,
     initials: member.initials,
     role: member.role === 'admin' ? 'Admin' : 'Member',
+    joinedAt: member.joined_at,
     activeFrom: member.active_from,
     activeUntil: member.active_until,
     color: member.color,
     upiId: member.upi_id,
-  }))
-  const stops = workspace.stops.map((stop) => ({
+  })), [workspace.members])
+  const stops = useMemo(() => workspace.stops.map((stop) => ({
+    id: stop.id,
+    kind: stop.kind,
     city: stop.city,
     detail: stop.detail,
-    date: stop.visit_date,
-    mode: stop.transport,
-    duration: stop.duration,
+    date: stop.arrival_at ? shortDate(stop.arrival_at.slice(0, 10)) : stop.visit_date,
+    arrivalAt: stop.arrival_at,
+    departureAt: stop.departure_at,
+    mode: stop.travel_mode,
+    duration: stop.stay_duration,
     icon: stop.icon,
     coordinates: stop.coordinates,
-  }))
-  const expenses: Expense[] = workspace.expenses.map((expense) => ({
+  })), [workspace.stops])
+  const expenses = useMemo<Expense[]>(() => workspace.expenses.map((expense) => ({
     id: expense.id,
     title: expense.title,
     amountMinor: expense.amount_minor,
@@ -191,25 +240,38 @@ function App({
     spentOn: expense.spent_on,
     category: expense.category as Category,
     splits: expense.splits,
-  }))
-  const activePayments = demoMode ? [...workspace.payments, ...demoPayments] : workspace.payments
-  const memberWindows = members.map(({ id, activeFrom, activeUntil }) => ({ id, activeFrom, activeUntil }))
-
-  const expenseBalances = computeBalances(members.map((member) => member.id), expenses)
-  const balances = {
-    ...expenseBalances,
-    net: applyConfirmedPayments(expenseBalances.net, activePayments.map((payment) => ({
+    isFixed: expense.is_fixed,
+    splitType: expense.split_type,
+  })), [workspace.expenses])
+  const activePayments = useMemo(
+    () => demoMode ? [...workspace.payments, ...demoPayments] : workspace.payments,
+    [demoMode, demoPayments, workspace.payments],
+  )
+  const memberWindows = useMemo(
+    () => members.map(({ id, activeFrom, activeUntil }) => ({ id, activeFrom, activeUntil })),
+    [members],
+  )
+  const memberIds = useMemo(() => members.map((member) => member.id), [members])
+  const expenseBalances = useMemo(() => computeBalances(memberIds, expenses), [expenses, memberIds])
+  const paymentRows = useMemo(() => activePayments.map((payment) => ({
       payerId: payment.payer_user_id,
       payeeId: payment.payee_user_id,
       amountMinor: payment.amount_minor,
       status: payment.status,
-    }))),
-  }
-  const transfers = simplifyDebts(balances.net)
-  const totalSpent = expenses.reduce((sum, expense) => sum + expense.amountMinor, 0)
+    })), [activePayments])
+  const balances = useMemo(() => ({
+    ...expenseBalances,
+    net: applyConfirmedPayments(expenseBalances.net, paymentRows),
+  }), [expenseBalances, paymentRows])
+  const transfers = useMemo(() => simplifyDebts(balances.net), [balances.net])
+  const totalSpent = useMemo(() => expenses.reduce((sum, expense) => sum + expense.amountMinor, 0), [expenses])
   const currentBalance = balances.net[user.id] ?? 0
-  const eligibleOnDate = eligibleIds(memberWindows, spentOn)
-  const isAdmin = members.some((member) => member.id === user.id && member.role === 'Admin')
+  const eligibleOnDate = useMemo(() => eligibleIds(memberWindows, spentOn), [memberWindows, spentOn])
+  const eligibleMemberIds = useMemo(() => new Set(eligibleOnDate), [eligibleOnDate])
+  const isAdmin = useMemo(
+    () => members.some((member) => member.id === user.id && member.role === 'Admin'),
+    [members, user.id],
+  )
 
   function simulateDemoPayment(transfer: Transfer) {
     const now = new Date().toISOString()
@@ -242,6 +304,11 @@ function App({
     setTitle('')
     setCategory('Food')
     setSpentOn(workspace.trip.starts_on)
+    const eligible = eligibleIds(memberWindows, workspace.trip.starts_on)
+    setSelectedMemberIds(eligible)
+    setExactShares({})
+    setSplitMode('equal')
+    setIsFixed(false)
     setPaidBy(user.id)
     setExpenseOpen(true)
   }
@@ -250,22 +317,32 @@ function App({
     event.preventDefault()
     const amountMinor = parseMoney(amount)
     if (amountMinor === null || amountMinor <= 0) {
-      setExpenseError('Enter an amount greater than ₹0.00 (up to 2 decimal places).')
+      setExpenseError(`Enter an amount greater than 0.00 ${currency} (up to 2 decimal places).`)
       return
     }
 
-    const participantIds = eligibleIds(memberWindows, spentOn)
+    const participantIds = selectedMemberIds
     if (participantIds.length === 0) {
-      setExpenseError('There are no eligible trip members for this date.')
+      setExpenseError('Select at least one person to include in this expense.')
       return
     }
-    if (!participantIds.includes(paidBy)) {
+    if (!members.some((member) => member.id === paidBy) || (!isAdmin && !eligibleMemberIds.has(paidBy))) {
       setExpenseError('Select a payer who was part of the trip on this date.')
       return
     }
 
     try {
-      const shares = splitEqual(amountMinor, participantIds, crypto.randomUUID())
+      const shares = splitMode === 'equal'
+        ? splitEqual(amountMinor, participantIds, crypto.randomUUID())
+        : Object.fromEntries(participantIds.map((memberId) => {
+          const shareMinor = parseMoney(exactShares[memberId] ?? '')
+          if (shareMinor === null) throw new Error(`Enter a valid amount for ${members.find((member) => member.id === memberId)?.name ?? 'each selected person'}.`)
+          return [memberId, shareMinor]
+        }))
+      if (!checkExact(amountMinor, shares).ok) {
+        setExpenseError('Exact shares must add up to the expense total.')
+        return
+      }
       const expense: Omit<Expense, 'id'> = {
         title: title.trim() || category,
         amountMinor,
@@ -273,6 +350,8 @@ function App({
         spentOn,
         category,
         splits: Object.entries(shares).map(([memberId, shareMinor]) => ({ memberId, shareMinor })),
+        splitType: splitMode,
+        isFixed,
       }
       await onAddExpense(expense)
       setExpenseError('')
@@ -402,7 +481,7 @@ function App({
               <h1>{pageHeading}<span className="title-period">.</span></h1>
               <p className="page-subtitle">A little more exploring, a lot less keeping track.</p>
             </div>
-            {!demoMode && <button className="primary-button add-expense-top" onClick={openExpenseForm} type="button">
+            {!demoMode && workspace.trip.status === 'active' && <button className="primary-button add-expense-top" onClick={openExpenseForm} type="button">
               <Plus size={18} strokeWidth={2.5} /> Add expense
             </button>}
           </div>
@@ -415,12 +494,12 @@ function App({
                 <span className="hero-divider">·</span>
                 <span className="hero-trip-name" title={workspace.trip.name}>{workspace.trip.name.toUpperCase()}</span>
               </div>
-              <div className={`hero-balance ${currentBalance < 0 ? 'negative' : ''}`}>{signedMoney(currentBalance)}</div>
+              <div className={`hero-balance ${currentBalance < 0 ? 'negative' : ''}`}>{signedMoney(currentBalance, currency)}</div>
               <p className="hero-caption">
                 {currentBalance > 0
-                  ? `Your crew owes you ${formatMoney(currentBalance)} altogether.`
+                  ? `Your crew owes you ${formatMoney(currentBalance, currency)} altogether.`
                   : currentBalance < 0
-                    ? `You owe ${formatMoney(Math.abs(currentBalance))} to your crew.`
+                    ? `You owe ${formatMoney(Math.abs(currentBalance), currency)} to your crew.`
                     : 'You’re all square — nobody left behind.'}
               </p>
               <div className="hero-footer">
@@ -445,12 +524,12 @@ function App({
           <section className="stats-row" aria-label="Trip totals">
             <article className="stat-card">
               <span className="stat-icon spend-icon"><CreditCard size={17} /></span>
-              <div><span className="stat-label">Total spent</span><strong>{formatMoney(totalSpent)}</strong></div>
+              <div><span className="stat-label">Total spent</span><strong>{formatMoney(totalSpent, currency)}</strong></div>
               <span className="stat-note">{expenses.length} expenses</span>
             </article>
             <article className="stat-card">
               <span className="stat-icon owed-icon"><ArrowDownLeft size={17} /></span>
-              <div><span className="stat-label">You paid</span><strong>{formatMoney(balances.paid[user.id] ?? 0)}</strong></div>
+              <div><span className="stat-label">You paid</span><strong>{formatMoney(balances.paid[user.id] ?? 0, currency)}</strong></div>
               <span className="stat-note">so far</span>
             </article>
             <article className="stat-card">
@@ -470,21 +549,44 @@ function App({
               </div>
 
               {activeTab === 'expenses' && (
-                <ExpenseList expenses={expenses} members={members} />
+                <ExpenseList currency={currency} expenses={expenses} members={members} />
               )}
-              {activeTab === 'route' && <RoutePanel stops={stops} isAdmin={isAdmin && !demoMode} onAddStop={onAddStop} />}
+              {activeTab === 'route' && <RoutePanel
+                trip={workspace.trip}
+                stops={stops}
+                isAdmin={isAdmin && !demoMode && workspace.trip.status === 'active'}
+                onAddStop={onAddStop}
+                onUpdateTripSettings={onUpdateTripSettings}
+                onUpdateTripStop={onUpdateTripStop}
+                onDeleteTripStop={onDeleteTripStop}
+                onReorderTripStops={onReorderTripStops}
+              />}
               {activeTab === 'balances' && (
-                <BalancePanel
-                  balances={balances}
-                  transfers={transfers}
-                  members={members}
-                  payments={activePayments}
-                  userId={user.id}
-                  onReportPayment={onReportPayment}
-                  onRespondToPayment={respondToPayment}
-                  onDemoPaymentAction={simulateDemoPayment}
-                  demoMode={demoMode}
-                />
+                <>
+                  {workspace.trip.status === 'closed' && <TripSummary
+                    balances={balances}
+                    currency={currency}
+                    expenses={expenses}
+                    members={members}
+                    startsOn={workspace.trip.starts_on}
+                    endsOn={workspace.trip.ends_on}
+                    transfers={transfers}
+                  />}
+                  <BalancePanel
+                    balances={balances}
+                    transfers={transfers}
+                    members={members}
+                    payments={activePayments}
+                    userId={user.id}
+                    currency={currency}
+                    onReportPayment={onReportPayment}
+                    onRespondToPayment={respondToPayment}
+                    onDemoPaymentAction={simulateDemoPayment}
+                    onCloseTrip={onCloseTrip}
+                    canCloseTrip={isAdmin && workspace.trip.status === 'active' && !demoMode}
+                    demoMode={demoMode}
+                  />
+                </>
               )}
               {activeTab === 'people' && (
                 <PeoplePanel
@@ -495,7 +597,9 @@ function App({
                   requests={workspace.requests}
                   onUpdateUpiId={onUpdateUpiId}
                   onReviewRequest={onReviewRequest}
-                  readOnly={demoMode}
+                  onSetMemberActiveUntil={(memberId, activeUntil) => onSetMemberActiveUntil(memberId, activeUntil)}
+                  readOnly={demoMode || workspace.trip.status === 'closed'}
+                  tripEndsOn={workspace.trip.ends_on}
                 />
               )}
             </section>
@@ -527,7 +631,7 @@ function App({
                     {transfers.slice(0, 2).map((transfer) => {
                       const from = members.find((member) => member.id === transfer.from)
                       const to = members.find((member) => member.id === transfer.to)
-                      return <div className="transfer-row" key={`${transfer.from}-${transfer.to}`}><span>{from?.name.split(' ')[0]}</span><ArrowUpRight size={13} /><span>{to?.name.split(' ')[0]}</span><strong>{formatMoney(transfer.amountMinor)}</strong></div>
+                      return <div className="transfer-row" key={`${transfer.from}-${transfer.to}`}><span>{from?.name.split(' ')[0]}</span><ArrowUpRight size={13} /><span>{to?.name.split(' ')[0]}</span><strong>{formatMoney(transfer.amountMinor, currency)}</strong></div>
                     })}
                     <button className="text-button rail-link" type="button" onClick={() => setActiveTab('balances')}>See full plan <ArrowUpRight size={14} /></button>
                   </div>
@@ -564,25 +668,71 @@ function App({
             </div>
             <form onSubmit={addExpense}>
               <label className="field-label" htmlFor="expense-amount">How much?</label>
-              <div className="amount-input-wrap"><span>₹</span><input autoFocus id="expense-amount" inputMode="decimal" onChange={(event) => setAmount(event.target.value)} placeholder="0.00" value={amount} /></div>
+              <div className="amount-input-wrap"><span>{currency}</span><input autoFocus id="expense-amount" inputMode="decimal" onChange={(event) => setAmount(event.target.value)} placeholder="0.00" value={amount} /></div>
               <label className="field-label" htmlFor="expense-title-input">What was it for?</label>
               <input className="text-input" id="expense-title-input" onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Dinner at the market" value={title} />
               <div className="form-two-col">
                 <div><label className="field-label" htmlFor="expense-category">Category</label><select className="text-input" id="expense-category" onChange={(event) => setCategory(event.target.value as Category)} value={category}>{Object.keys(categoryIcon).map((item) => <option key={item} value={item}>{categoryIcon[item as Category]} {item}</option>)}</select></div>
                 <div><label className="field-label" htmlFor="expense-date">Date</label><input className="text-input" id="expense-date" max={workspace.trip.ends_on} min={workspace.trip.starts_on} onChange={(event) => {
                   const nextDate = event.target.value
-                  const eligible = eligibleIds(memberWindows, nextDate)
                   setSpentOn(nextDate)
+                  const eligible = eligibleIds(memberWindows, nextDate)
+                  setSelectedMemberIds(eligible)
+                  setExactShares({})
                   if (!eligible.includes(paidBy) && eligible[0]) setPaidBy(eligible[0])
                 }} type="date" value={spentOn} /></div>
               </div>
               <label className="field-label" htmlFor="expense-payer">Paid by</label>
-              <select className="text-input" id="expense-payer" onChange={(event) => setPaidBy(event.target.value)} value={paidBy}>{members.filter((member) => eligibleIds(memberWindows, spentOn).includes(member.id)).map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select>
+              <select className="text-input" id="expense-payer" onChange={(event) => setPaidBy(event.target.value)} value={paidBy}>{members.filter((member) => isAdmin || eligibleMemberIds.has(member.id)).map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select>
+              <label className="field-label" htmlFor="expense-split-type">How should it be split?</label>
+              <select className="text-input" id="expense-split-type" onChange={(event) => setSplitMode(event.target.value as 'equal' | 'exact')} value={splitMode}>
+                <option value="equal">Equal split</option>
+                <option value="exact">Exact amount per person</option>
+              </select>
+              <fieldset className="split-participants">
+                <legend>Split among</legend>
+                {members.map((member) => {
+                  const included = selectedMemberIds.includes(member.id)
+                  const eligible = eligibleMemberIds.has(member.id)
+                  return (
+                    <div className="split-participant-row" key={member.id}>
+                      <label>
+                        <input
+                          checked={included}
+                          disabled={!isAdmin && !eligible}
+                          onChange={(event) => {
+                            setSelectedMemberIds((current) => event.target.checked
+                              ? current.includes(member.id) ? current : [...current, member.id]
+                              : current.filter((id) => id !== member.id))
+                            setExactShares((current) => ({ ...current, [member.id]: '' }))
+                          }}
+                          type="checkbox"
+                        />
+                        <span>{member.name}{!eligible ? ' · outside trip dates' : ''}</span>
+                      </label>
+                      {splitMode === 'exact' && included && (
+                        <div className="exact-share-input">
+                          <span>{currency}</span>
+                          <input
+                            aria-label={`Exact share for ${member.name}`}
+                            inputMode="decimal"
+                            onChange={(event) => setExactShares((current) => ({ ...current, [member.id]: event.target.value }))}
+                            placeholder="0.00"
+                            value={exactShares[member.id] ?? ''}
+                          />
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
+              </fieldset>
+              {isAdmin && <p className="eligibility-note">As the admin, you can explicitly include members who had not joined yet or had already left on this expense date.</p>}
+              <label className="fixed-expense-toggle"><input checked={isFixed} onChange={(event) => setIsFixed(event.target.checked)} type="checkbox" /> This is a fixed cost booked in advance</label>
               <div className="split-summary">
                 <span className="split-summary-icon"><UsersRound size={15} /></span>
-                <span>Split equally between <strong>{eligibleOnDate.length} eligible {eligibleOnDate.length === 1 ? 'person' : 'people'}</strong></span>
+                <span>{splitMode === 'equal' ? 'Split equally between ' : 'Exact shares for '}<strong>{selectedMemberIds.length} {selectedMemberIds.length === 1 ? 'person' : 'people'}</strong></span>
               </div>
-              {eligibleOnDate.length < members.length && <p className="eligibility-note">Members who joined after this date won’t be charged for this expense.</p>}
+              {eligibleOnDate.length < members.length && <p className="eligibility-note">Members outside their active dates are excluded unless an admin selects them.</p>}
               {expenseError && <p className="form-error" role="alert">{expenseError}</p>}
               <button className="primary-button submit-expense" type="submit"><Plus size={18} /> Save expense</button>
             </form>
@@ -593,52 +743,24 @@ function App({
   )
 }
 
-export function AccountInfoMenu({
-  name,
-  email,
-  upiId,
-  role,
-}: {
-  name: string
-  email: string | null | undefined
-  upiId?: string | null
-  role?: string
-}) {
-  return (
-    <details className="account-info-menu">
-      <summary className="icon-button" aria-label="Show user information" title="User information">
-        <UserRound size={17} />
-      </summary>
-      <div className="account-info-popover">
-        <strong>Account information</strong>
-        <dl>
-          <dt>Name</dt><dd>{name}</dd>
-          <dt>Email</dt><dd>{email || 'Not provided'}</dd>
-          {role && <><dt>Trip role</dt><dd>{role}</dd></>}
-          {upiId && <><dt>UPI ID</dt><dd>{upiId}</dd></>}
-        </dl>
-      </div>
-    </details>
-  )
-}
-
 function sectionDescription(tab: Tab) {
   if (tab === 'route') return 'Plan your stops and follow the route together.'
   if (tab === 'balances') return 'A clear picture of who owes what.'
   return 'The people who make the trip.'
 }
 
-function ExpenseList({ expenses, members }: { expenses: Expense[]; members: Member[] }) {
-  const sortedExpenses = [...expenses].sort((a, b) => b.spentOn.localeCompare(a.spentOn))
+function ExpenseList({ expenses, members, currency }: { expenses: Expense[]; members: Member[]; currency: string }) {
+  const sortedExpenses = useMemo(() => [...expenses].sort((a, b) => b.spentOn.localeCompare(a.spentOn)), [expenses])
+  const membersById = useMemo(() => new Map(members.map((member) => [member.id, member])), [members])
   return (
     <div className="expense-list">
       {sortedExpenses.map((expense, index) => {
-        const payer = members.find((member) => member.id === expense.paidBy)
+        const payer = membersById.get(expense.paidBy)
         return (
           <article className="expense-row" key={expense.id}>
             <span className={`expense-category-icon category-${expense.category.toLowerCase()}`}>{categoryIcon[expense.category]}</span>
             <div className="expense-info"><strong>{expense.title}</strong><span>{expense.category} <i /> {shortDate(expense.spentOn)} <i /> Paid by {payer?.name.split(' ')[0]}</span></div>
-            <div className="expense-amount"><strong>{formatMoney(expense.amountMinor)}</strong><span>{expense.splits.length} people</span></div>
+            <div className="expense-amount"><strong>{formatMoney(expense.amountMinor, currency)}</strong><span>{expense.splits.length} people{expense.isFixed ? ' · fixed' : ''}</span></div>
             {index === 0 && <span className="new-indicator" aria-label="Newest expense" />}
           </article>
         )
@@ -647,212 +769,457 @@ function ExpenseList({ expenses, members }: { expenses: Expense[]; members: Memb
   )
 }
 
-function RoutePanel({
-  stops,
-  isAdmin,
-  onAddStop,
+const travelModeLabels: Record<string, string> = {
+  car_cab: 'Car / cab',
+  bus: 'Bus',
+  train: 'Train',
+  flight: 'Flight',
+  bike: 'Bike / two-wheeler',
+  walking: 'Walking',
+  other: 'Other',
+}
+
+function dateTimeForInput(value: string | null) {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16)
+}
+
+function dateTimeForServer(value: string) {
+  return value ? new Date(value).toISOString() : null
+}
+
+function TripSettingsForm({
+  trip,
+  onSave,
 }: {
-  stops: {
+  trip: TripWorkspace['trip']
+  onSave: TripDashboardProps['onUpdateTripSettings']
+}) {
+  const [name, setName] = useState(trip.name)
+  const [origin, setOrigin] = useState(trip.origin)
+  const [destination, setDestination] = useState(trip.destination)
+  const [startsOn, setStartsOn] = useState(trip.starts_on)
+  const [endsOn, setEndsOn] = useState(trip.ends_on)
+  const [currency, setCurrency] = useState(trip.currency)
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+
+  useEffect(() => {
+    setName(trip.name)
+    setOrigin(trip.origin)
+    setDestination(trip.destination)
+    setStartsOn(trip.starts_on)
+    setEndsOn(trip.ends_on)
+    setCurrency(trip.currency)
+  }, [trip.currency, trip.destination, trip.ends_on, trip.name, trip.origin, trip.starts_on])
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaving(true)
+    setError('')
+    try {
+      await onSave({ name, origin, destination, startsOn, endsOn, currency })
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not save trip settings.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <details className="trip-settings-card">
+      <summary>Trip details and base currency</summary>
+      <form onSubmit={(event) => void submit(event)}>
+        <label className="field-label" htmlFor="trip-setting-name">Trip name</label>
+        <input className="text-input" id="trip-setting-name" maxLength={80} minLength={2} onChange={(event) => setName(event.target.value)} required value={name} />
+        <div className="form-two-col">
+          <div><label className="field-label" htmlFor="trip-setting-origin">Origin</label><input className="text-input" id="trip-setting-origin" maxLength={100} onChange={(event) => setOrigin(event.target.value)} required value={origin} /></div>
+          <div><label className="field-label" htmlFor="trip-setting-destination">Destination</label><input className="text-input" id="trip-setting-destination" maxLength={100} onChange={(event) => setDestination(event.target.value)} required value={destination} /></div>
+        </div>
+        <div className="form-two-col">
+          <div><label className="field-label" htmlFor="trip-setting-start">Starts</label><input className="text-input" id="trip-setting-start" onChange={(event) => setStartsOn(event.target.value)} required type="date" value={startsOn} /></div>
+          <div><label className="field-label" htmlFor="trip-setting-end">Ends</label><input className="text-input" id="trip-setting-end" min={startsOn} onChange={(event) => setEndsOn(event.target.value)} required type="date" value={endsOn} /></div>
+        </div>
+        <label className="field-label" htmlFor="trip-setting-currency">Base currency</label>
+        <select className="text-input" id="trip-setting-currency" onChange={(event) => setCurrency(event.target.value)} value={currency}>
+          <option value="INR">INR · Indian rupee</option>
+          <option value="USD">USD · US dollar</option>
+          <option value="EUR">EUR · euro</option>
+          <option value="GBP">GBP · British pound</option>
+          <option value="CAD">CAD · Canadian dollar</option>
+          <option value="AUD">AUD · Australian dollar</option>
+        </select>
+        {error && <p className="form-error" role="alert">{error}</p>}
+        <button className="primary-button" disabled={saving} type="submit">{saving ? 'Saving…' : 'Save trip details'}</button>
+      </form>
+    </details>
+  )
+}
+
+function StopEditor({
+  initialStop,
+  beforeOptions,
+  defaultBeforeStopId,
+  positions,
+  trip,
+  onSave,
+  onCancel,
+}: {
+  initialStop?: RouteStop
+  beforeOptions: RouteStop[]
+  defaultBeforeStopId: string | null
+  positions: [number, number][]
+  trip: TripWorkspace['trip']
+  onSave: (draft: {
+    beforeStopId: string | null
     city: string
     detail: string
-    date: string
-    mode: string
-    duration: string
-    icon: string
-    coordinates: [number, number] | null
-  }[]
-  isAdmin: boolean
-  onAddStop: TripDashboardProps['onAddStop']
+    arrivalAt: string | null
+    departureAt: string | null
+    stayDuration: string
+    travelMode: string
+    latitude: number | null
+    longitude: number | null
+  }) => Promise<void>
+  onCancel: () => void
 }) {
-  const [city, setCity] = useState('')
-  const [detail, setDetail] = useState('')
-  const [visitDate, setVisitDate] = useState('')
-  const [transport, setTransport] = useState('')
-  const [duration, setDuration] = useState('')
-  const [latitude, setLatitude] = useState('')
-  const [longitude, setLongitude] = useState('')
+  const [beforeStopId, setBeforeStopId] = useState(defaultBeforeStopId)
+  const [city, setCity] = useState(initialStop?.city ?? '')
+  const [detail, setDetail] = useState(initialStop?.detail ?? '')
+  const [arrivalAt, setArrivalAt] = useState(dateTimeForInput(initialStop?.arrivalAt ?? null))
+  const [departureAt, setDepartureAt] = useState(dateTimeForInput(initialStop?.departureAt ?? null))
+  const [stayDuration, setStayDuration] = useState(initialStop?.duration ?? '')
+  const [travelMode, setTravelMode] = useState(initialStop?.mode || 'car_cab')
+  const [latitude, setLatitude] = useState(initialStop?.coordinates ? String(initialStop.coordinates[0]) : '')
+  const [longitude, setLongitude] = useState(initialStop?.coordinates ? String(initialStop.coordinates[1]) : '')
   const [error, setError] = useState('')
-  const mapStops = stops.filter((stop) => stop.coordinates !== null)
-  const positions = useMemo(
-    () => stops.flatMap((stop) => stop.coordinates ? [stop.coordinates] : []),
-    [stops],
-  )
+  const [saving, setSaving] = useState(false)
   const selectedPosition = validCoordinatePair(latitude, longitude)
+  const isOrigin = initialStop?.kind === 'origin'
+  const prefix = initialStop ? `stop-${initialStop.id}` : 'new-stop'
 
-  async function submitStop(event: FormEvent<HTMLFormElement>) {
+  useEffect(() => setBeforeStopId(defaultBeforeStopId), [defaultBeforeStopId])
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
+    if (arrivalAt && departureAt && departureAt < arrivalAt) {
+      setError('Departure must be at or after arrival.')
+      return
+    }
     const hasCoordinates = Boolean(latitude.trim() || longitude.trim())
     const coordinates = validCoordinatePair(latitude, longitude)
     if (hasCoordinates && !coordinates) {
       setError('Enter both valid coordinates or leave both blank.')
       return
     }
+    setSaving(true)
+    setError('')
     try {
-      await onAddStop({
+      await onSave({
+        beforeStopId: initialStop ? null : beforeStopId,
         city,
         detail,
-        visitDate,
-        transport,
-        duration,
+        arrivalAt: dateTimeForServer(arrivalAt),
+        departureAt: dateTimeForServer(departureAt),
+        stayDuration,
+        travelMode: isOrigin ? '' : travelMode,
         latitude: coordinates?.[0] ?? null,
         longitude: coordinates?.[1] ?? null,
       })
-      setCity('')
-      setDetail('')
-      setVisitDate('')
-      setTransport('')
-      setDuration('')
-      setLatitude('')
-      setLongitude('')
-      setError('')
     } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'Could not add this stop.')
+      setError(caught instanceof Error ? caught.message : 'Could not save this stop.')
+    } finally {
+      setSaving(false)
     }
   }
 
   return (
+    <form className="add-stop-form" onSubmit={(event) => void submit(event)}>
+      <h3>{initialStop ? `Edit ${initialStop.city}` : 'Add a route stop'}</h3>
+      {!initialStop && (
+        <div>
+          <label className="field-label" htmlFor={`${prefix}-before`}>Insert before</label>
+          <select className="text-input" id={`${prefix}-before`} onChange={(event) => setBeforeStopId(event.target.value || null)} value={beforeStopId ?? ''}>
+            <option value="">At the end of the route</option>
+            {beforeOptions.map((stop) => <option key={stop.id} value={stop.id}>{stop.kind === 'destination' ? 'Destination' : stop.city}</option>)}
+          </select>
+        </div>
+      )}
+      <div className="form-two-col">
+        <div><label className="field-label" htmlFor={`${prefix}-city`}>City or place</label><input className="text-input" id={`${prefix}-city`} maxLength={100} onChange={(event) => setCity(event.target.value)} required value={city} /></div>
+        {!isOrigin && <div><label className="field-label" htmlFor={`${prefix}-mode`}>Travel mode from previous stop</label><select className="text-input" id={`${prefix}-mode`} onChange={(event) => setTravelMode(event.target.value)} value={travelMode}>{Object.entries(travelModeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>}
+      </div>
+      <div className="form-two-col">
+        <div><label className="field-label" htmlFor={`${prefix}-arrival`}>Planned arrival</label><input className="text-input" id={`${prefix}-arrival`} max={`${trip.ends_on}T23:59`} min={`${trip.starts_on}T00:00`} onChange={(event) => setArrivalAt(event.target.value)} type="datetime-local" value={arrivalAt} /></div>
+        <div><label className="field-label" htmlFor={`${prefix}-departure`}>Planned departure</label><input className="text-input" id={`${prefix}-departure`} max={`${trip.ends_on}T23:59`} min={`${trip.starts_on}T00:00`} onChange={(event) => setDepartureAt(event.target.value)} type="datetime-local" value={departureAt} /></div>
+      </div>
+      <label className="field-label" htmlFor={`${prefix}-duration`}>Duration of stay</label>
+      <input className="text-input" id={`${prefix}-duration`} maxLength={80} onChange={(event) => setStayDuration(event.target.value)} placeholder="e.g. 2 nights" value={stayDuration} />
+      <label className="field-label" htmlFor={`${prefix}-notes`}>Notes</label>
+      <textarea className="text-input" id={`${prefix}-notes`} maxLength={1000} onChange={(event) => setDetail(event.target.value)} placeholder="Add useful details about this stop" rows={3} value={detail} />
+      <div className="stop-location-picker">
+        <div className="stop-location-heading"><span>Select a location <small>(optional)</small></span><p>Click or tap the map to set coordinates.</p></div>
+        <Suspense fallback={<div className="stop-location-map-loading" role="status">Loading location map…</div>}>
+          <StopLocationMap
+            center={selectedPosition ?? positions[0] ?? defaultMapCenter}
+            onSelect={(position) => {
+              setLatitude(String(Number(position[0].toFixed(6))))
+              setLongitude(String(Number(position[1].toFixed(6))))
+            }}
+            position={selectedPosition}
+            zoom={selectedPosition || positions.length > 0 ? 7 : 5}
+          />
+        </Suspense>
+      </div>
+      <div className="form-two-col">
+        <div><label className="field-label" htmlFor={`${prefix}-latitude`}>Latitude (optional)</label><input className="text-input" id={`${prefix}-latitude`} inputMode="decimal" onChange={(event) => setLatitude(event.target.value)} placeholder="e.g. 26.9124" value={latitude} /></div>
+        <div><label className="field-label" htmlFor={`${prefix}-longitude`}>Longitude (optional)</label><input className="text-input" id={`${prefix}-longitude`} inputMode="decimal" onChange={(event) => setLongitude(event.target.value)} placeholder="e.g. 75.7873" value={longitude} /></div>
+      </div>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <div className="stop-form-actions">
+        <button className="primary-button" disabled={saving} type="submit">{saving ? 'Saving…' : initialStop ? 'Save stop' : 'Add stop'}</button>
+        <button className="secondary-button" onClick={onCancel} type="button">Cancel</button>
+      </div>
+    </form>
+  )
+}
+
+function RoutePanel({
+  trip,
+  stops,
+  isAdmin,
+  onAddStop,
+  onUpdateTripSettings,
+  onUpdateTripStop,
+  onDeleteTripStop,
+  onReorderTripStops,
+}: {
+  trip: TripWorkspace['trip']
+  stops: RouteStop[]
+  isAdmin: boolean
+  onAddStop: TripDashboardProps['onAddStop']
+  onUpdateTripSettings: TripDashboardProps['onUpdateTripSettings']
+  onUpdateTripStop: TripDashboardProps['onUpdateTripStop']
+  onDeleteTripStop: TripDashboardProps['onDeleteTripStop']
+  onReorderTripStops: TripDashboardProps['onReorderTripStops']
+}) {
+  const [adding, setAdding] = useState(false)
+  const [editingStopId, setEditingStopId] = useState('')
+  const [error, setError] = useState('')
+  const positions = useMemo(() => stops.flatMap((stop) => stop.coordinates ? [stop.coordinates] : []), [stops])
+  const beforeOptions = useMemo(() => stops.filter((stop) => stop.kind !== 'origin'), [stops])
+  const defaultBeforeStopId = stops.find((stop) => stop.kind === 'destination')?.id ?? null
+
+  async function moveStop(stopId: string, direction: -1 | 1) {
+    const index = stops.findIndex((stop) => stop.id === stopId)
+    const targetIndex = index + direction
+    if (index < 0 || !stops[targetIndex] || stops[index].kind !== 'intermediate' || stops[targetIndex].kind !== 'intermediate') return
+    const reordered = [...stops]
+    ;[reordered[index], reordered[targetIndex]] = [reordered[targetIndex], reordered[index]]
+    try {
+      await onReorderTripStops(reordered.map((stop) => stop.id))
+      setError('')
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not reorder the route.')
+    }
+  }
+
+  async function saveStop(stopId: string | null, draft: Parameters<TripDashboardProps['onAddStop']>[0]) {
+    if (stopId) {
+      await onUpdateTripStop(stopId, {
+        city: draft.city,
+        detail: draft.detail,
+        arrivalAt: draft.arrivalAt,
+        departureAt: draft.departureAt,
+        stayDuration: draft.stayDuration,
+        travelMode: draft.travelMode,
+        latitude: draft.latitude,
+        longitude: draft.longitude,
+      })
+      setEditingStopId('')
+    } else {
+      await onAddStop(draft)
+      setAdding(false)
+    }
+    setError('')
+  }
+
+  return (
     <div className="route-panel">
+      {isAdmin && <TripSettingsForm trip={trip} onSave={onUpdateTripSettings} />}
       {positions.length > 0 && (
         <section className="route-map-card" aria-label="Trip route map">
           <div className="route-map-heading">
-            <div><h3>Follow the route</h3><p>{stops[0]?.city} to {stops.at(-1)?.city} · {stops.length} stops</p></div>
+            <div><h3>Follow the route</h3><p>{trip.origin || stops[0]?.city} to {trip.destination || stops.at(-1)?.city} · {stops.length} route points</p></div>
             <span><MapPin size={14} /> Trip map</span>
           </div>
-          <MapContainer
-            aria-label={`Map showing the ${stops.length} stops on this trip`}
-            center={positions[0] ?? defaultMapCenter}
-            className="route-map"
-            zoom={5}
-            scrollWheelZoom={false}
-          >
-            <TileLayer
-              attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-              url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-            />
-            <FitRouteMapToStops positions={positions} />
-            {positions.length > 1 && <Polyline positions={positions} pathOptions={{ color: '#4b3fd6', weight: 4, opacity: 0.8 }} />}
-            {mapStops.map((stop, index) => (
-              <Marker
-                icon={divIcon({
-                  className: 'trip-map-marker',
-                  html: `<span>${index + 1}</span>`,
-                  iconAnchor: [15, 30],
-                  iconSize: [30, 30],
-                  popupAnchor: [0, -28],
-                })}
-                key={stop.city}
-                position={stop.coordinates!}
-              >
-                <Popup><strong>{index + 1}. {stop.city}</strong><br />{stop.date} · {stop.detail}</Popup>
-              </Marker>
-            ))}
-          </MapContainer>
+          <Suspense fallback={<div className="route-map-loading" role="status">Loading route map…</div>}>
+            <RouteMap defaultCenter={defaultMapCenter} positions={positions} stops={stops} />
+          </Suspense>
         </section>
       )}
-      {stops.length === 0 && <div className="route-empty">Your trip has no stops yet. {isAdmin ? 'Add your first stop below.' : 'Ask a trip admin to add stops.'}</div>}
+      {stops.length === 0 && <div className="route-empty">Your trip has no route points yet. {isAdmin ? 'Add the first stop below.' : 'Ask a trip admin to plan the route.'}</div>}
       <div className="route-list">
         {stops.map((stop, index) => (
-          <article className="route-stop" key={stop.city}>
-            <div className={`route-marker ${index === 0 || index === stops.length - 1 ? 'endpoint' : ''}`}><span>{stop.icon}</span></div>
+          <article className="route-stop" key={stop.id}>
+            <div className={`route-marker ${stop.kind !== 'intermediate' ? 'endpoint' : ''}`}><span>{stop.icon}</span></div>
             {index < stops.length - 1 && <div className="route-connector" />}
-            <div className="route-stop-copy"><div><strong>{stop.city}</strong><span className="route-date">{stop.date}</span></div><p>{stop.detail}</p>{stop.duration && <span className="route-mode">{stop.mode} · {stop.duration}</span>}</div>
+            <div className="route-stop-copy">
+              <div><strong>{stop.city}</strong><span className="route-date">{stop.kind === 'origin' ? 'Origin' : stop.kind === 'destination' ? 'Destination' : `Stop ${index}`}</span></div>
+              {(stop.arrivalAt || stop.departureAt) && <p className="route-time-note">{stop.arrivalAt ? `Arrive ${routeDateTimeFormatter.format(new Date(stop.arrivalAt))}` : ''}{stop.arrivalAt && stop.departureAt ? ' · ' : ''}{stop.departureAt ? `Depart ${routeDateTimeFormatter.format(new Date(stop.departureAt))}` : ''}</p>}
+              {stop.detail && <p>{stop.detail}</p>}
+              {stop.kind !== 'origin' && <span className="route-mode">Travel to this stop · {travelModeLabels[stop.mode] ?? stop.mode}</span>}
+              {stop.duration && <span className="route-mode">Stay · {stop.duration}</span>}
+              {isAdmin && editingStopId === stop.id ? (
+                <StopEditor
+                  key={stop.id}
+                  defaultBeforeStopId={defaultBeforeStopId}
+                  initialStop={stop}
+                  beforeOptions={beforeOptions}
+                  positions={positions}
+                  trip={trip}
+                  onCancel={() => setEditingStopId('')}
+                  onSave={(draft) => saveStop(stop.id, draft)}
+                />
+              ) : isAdmin && (
+                <div className="route-stop-actions">
+                  <button className="text-button" onClick={() => setEditingStopId(stop.id)} type="button">Edit</button>
+                  {stop.kind === 'intermediate' && index > 0 && stops[index - 1].kind === 'intermediate' && <button className="text-button" onClick={() => void moveStop(stop.id, -1)} type="button">Move up</button>}
+                  {stop.kind === 'intermediate' && stops[index + 1]?.kind === 'intermediate' && <button className="text-button" onClick={() => void moveStop(stop.id, 1)} type="button">Move down</button>}
+                  {stop.kind === 'intermediate' && <button className="text-button danger-link" onClick={() => {
+                    if (window.confirm(`Remove ${stop.city} from the route?`)) {
+                      void onDeleteTripStop(stop.id).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : 'Could not remove this stop.'))
+                    }
+                  }} type="button">Remove</button>}
+                </div>
+              )}
+            </div>
           </article>
         ))}
       </div>
-      {isAdmin && (
-        <form className="add-stop-form" onSubmit={(event) => void submitStop(event)}>
-          <h3>Add a route stop</h3>
-          <div className="form-two-col">
-            <div><label className="field-label" htmlFor="stop-city">City or place</label><input className="text-input" id="stop-city" maxLength={100} onChange={(event) => setCity(event.target.value)} required value={city} /></div>
-            <div><label className="field-label" htmlFor="stop-date">Date or dates</label><input className="text-input" id="stop-date" onChange={(event) => setVisitDate(event.target.value)} placeholder="e.g. Dec 3–5" value={visitDate} /></div>
-          </div>
-          <label className="field-label" htmlFor="stop-detail">Details</label>
-          <input className="text-input" id="stop-detail" onChange={(event) => setDetail(event.target.value)} placeholder="A short note about this stop" value={detail} />
-          <div className="form-two-col">
-            <div><label className="field-label" htmlFor="stop-transport">Transport</label><input className="text-input" id="stop-transport" onChange={(event) => setTransport(event.target.value)} placeholder="e.g. Train" value={transport} /></div>
-            <div><label className="field-label" htmlFor="stop-duration">Travel time</label><input className="text-input" id="stop-duration" onChange={(event) => setDuration(event.target.value)} placeholder="e.g. 2h 30m" value={duration} /></div>
-          </div>
-          <div className="stop-location-picker">
-            <div className="stop-location-heading">
-              <span>Select a location <small>(optional)</small></span>
-              <p>Click or tap the map to set the stop coordinates.</p>
-            </div>
-            <MapContainer
-              aria-label="Choose the stop location by clicking on the map"
-              center={selectedPosition ?? positions[0] ?? defaultMapCenter}
-              className="stop-location-map"
-              scrollWheelZoom={false}
-              zoom={selectedPosition || positions.length > 0 ? 7 : 5}
-            >
-              <TileLayer
-                attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-                url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-              />
-              <StopLocationMarker
-                onSelect={(position) => {
-                  setLatitude(String(Number(position[0].toFixed(6))))
-                  setLongitude(String(Number(position[1].toFixed(6))))
-                }}
-                position={selectedPosition}
-              />
-            </MapContainer>
-          </div>
-          <div className="form-two-col">
-            <div><label className="field-label" htmlFor="stop-latitude">Latitude (optional)</label><input className="text-input" id="stop-latitude" inputMode="decimal" onChange={(event) => setLatitude(event.target.value)} placeholder="e.g. 26.9124" value={latitude} /></div>
-            <div><label className="field-label" htmlFor="stop-longitude">Longitude (optional)</label><input className="text-input" id="stop-longitude" inputMode="decimal" onChange={(event) => setLongitude(event.target.value)} placeholder="e.g. 75.7873" value={longitude} /></div>
-          </div>
-          {error && <p className="form-error" role="alert">{error}</p>}
-          <button className="primary-button submit-expense" type="submit"><Plus size={17} /> Add stop</button>
-        </form>
-      )}
+      {error && <p className="form-error" role="alert">{error}</p>}
+      {isAdmin && !adding && <button className="primary-button route-add-button" onClick={() => setAdding(true)} type="button"><Plus size={17} /> Add a route stop</button>}
+      {isAdmin && adding && <StopEditor
+        defaultBeforeStopId={defaultBeforeStopId}
+        beforeOptions={beforeOptions}
+        positions={positions}
+        trip={trip}
+        onCancel={() => setAdding(false)}
+        onSave={(draft) => saveStop(null, draft)}
+      />}
     </div>
   )
 }
 
-function FitRouteMapToStops({ positions }: { positions: [number, number][] }) {
-  const map = useMap()
-  useEffect(() => {
-    if (positions.length === 1) {
-      map.setView(positions[0], Math.max(map.getZoom(), 8))
-    } else if (positions.length > 1) {
-      map.fitBounds(positions, { padding: [28, 28] })
-    }
-  }, [map, positions])
-  return null
-}
-
-function StopLocationMarker({
-  position,
-  onSelect,
+function TripSummary({
+  expenses,
+  members,
+  balances,
+  transfers,
+  currency,
+  startsOn,
+  endsOn,
 }: {
-  position: [number, number] | null
-  onSelect: (position: [number, number]) => void
+  expenses: Expense[]
+  members: Member[]
+  balances: ReturnType<typeof computeBalances>
+  transfers: Transfer[]
+  currency: string
+  startsOn: string
+  endsOn: string
 }) {
-  const map = useMapEvents({
-    click(event) {
-      onSelect([event.latlng.lat, event.latlng.lng])
-    },
-  })
-  const latitude = position?.[0]
-  const longitude = position?.[1]
-
-  useEffect(() => {
-    if (latitude !== undefined && longitude !== undefined) {
-      map.setView([latitude, longitude], Math.max(map.getZoom(), 8))
+  const summary = useMemo(() => {
+    const byCategory = new Map<string, number>()
+    const byDate = new Map<string, number>()
+    let totalSpent = 0
+    for (const expense of expenses) {
+      totalSpent += expense.amountMinor
+      byCategory.set(expense.category, (byCategory.get(expense.category) ?? 0) + expense.amountMinor)
+      byDate.set(expense.spentOn, (byDate.get(expense.spentOn) ?? 0) + expense.amountMinor)
     }
-  }, [latitude, longitude, map])
+    const startTime = new Date(`${startsOn}T00:00:00Z`).getTime()
+    const endTime = new Date(`${endsOn}T00:00:00Z`).getTime()
+    const dayCount = Math.max(1, Math.floor((endTime - startTime) / 86_400_000) + 1)
+    const dayTotals = dayCount <= 60
+      ? Array.from({ length: dayCount }, (_, index) => {
+        const date = new Date(startTime + index * 86_400_000).toISOString().slice(0, 10)
+        return { label: `Day ${index + 1}`, totalMinor: byDate.get(date) ?? 0 }
+      })
+      : [...byDate].sort(([left], [right]) => left.localeCompare(right)).map(([date, totalMinor]) => ({
+        label: new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(`${date}T12:00:00`)),
+        totalMinor,
+      }))
+    return {
+      totalSpent,
+      categories: [...byCategory].map(([category, totalMinor]) => ({ category, totalMinor }))
+        .sort((left, right) => right.totalMinor - left.totalMinor),
+      dayTotals,
+    }
+  }, [endsOn, expenses, startsOn])
+  const maxCategory = Math.max(...summary.categories.map(({ totalMinor }) => totalMinor), 1)
+  const maxDay = Math.max(...summary.dayTotals.map(({ totalMinor }) => totalMinor), 1)
+  const membersById = new Map(members.map((member) => [member.id, member]))
 
-  return position ? (
-    <Marker
-      icon={divIcon({
-        className: 'trip-map-marker',
-        html: '<span>✓</span>',
-        iconAnchor: [15, 30],
-        iconSize: [30, 30],
-      })}
-      position={position}
-    />
-  ) : null
+  return (
+    <section className="trip-summary" aria-labelledby="trip-summary-title">
+      <header className="trip-summary-heading">
+        <div><span className="eyebrow">TRIP CLOSED · FINAL REPORT</span><h2 id="trip-summary-title">Trip spending analysis</h2><p>Paid amounts, actual shares, and a minimized settlement plan.</p></div>
+        <div className="trip-summary-total"><span>Total trip cost</span><strong>{formatMoney(summary.totalSpent, currency)}</strong></div>
+      </header>
+      <section className="summary-person-table" aria-label="Per-person trip costs">
+        <div className="summary-table-heading"><strong>Per-person spend</strong><span>Paid vs. consumed</span></div>
+        {members.map((member) => (
+          <div className="summary-person-row" key={member.id}>
+            <span className={`avatar ${member.color}`}>{member.initials}</span>
+            <strong>{member.name}</strong>
+            <span>Paid {formatMoney(balances.paid[member.id] ?? 0, currency)}</span>
+            <span>Share {formatMoney(balances.consumed[member.id] ?? 0, currency)}</span>
+            <b>{signedMoney(balances.net[member.id] ?? 0, currency)}</b>
+          </div>
+        ))}
+      </section>
+      <div className="trip-summary-charts">
+        <section className="summary-chart-card">
+          <h3>Spend by category</h3>
+          <div className="summary-category-list" role="img" aria-label="Category spending breakdown">
+            {summary.categories.map(({ category, totalMinor }) => (
+              <div className="summary-category-row" key={category}>
+                <div><span>{categoryIcon[category as Category]} {category}</span><strong>{formatMoney(totalMinor, currency)}</strong></div>
+                <span className="summary-bar-track"><span style={{ width: `${totalMinor / maxCategory * 100}%` }} /></span>
+              </div>
+            ))}
+            {summary.categories.length === 0 && <p className="route-empty">No expenses were recorded.</p>}
+          </div>
+        </section>
+        <section className="summary-chart-card">
+          <h3>Spend by day</h3>
+          <div className="summary-day-chart" role="img" aria-label="Day-wise spending trend">
+            {summary.dayTotals.map(({ label, totalMinor }) => (
+              <div className="summary-day-column" key={label}>
+                <strong>{totalMinor > 0 ? formatMoney(totalMinor, currency) : '—'}</strong>
+                <span className="summary-day-track"><span style={{ height: `${totalMinor / maxDay * 100}%` }} /></span>
+                <small>{label}</small>
+              </div>
+            ))}
+            {summary.dayTotals.length === 0 && <p className="route-empty">No daily spending data.</p>}
+          </div>
+        </section>
+      </div>
+      <section className="summary-settlement">
+        <div><h3>Minimized settlement</h3><p>{transfers.length} {transfers.length === 1 ? 'transfer' : 'transfers'} settle the outstanding balances.</p></div>
+        {transfers.length === 0
+          ? <p className="empty-settlement">Everyone is settled up.</p>
+          : transfers.map((transfer) => (
+            <div className="summary-transfer-row" key={`${transfer.from}-${transfer.to}`}>
+              <span>{membersById.get(transfer.from)?.name ?? 'Former member'} pays {membersById.get(transfer.to)?.name ?? 'Former member'}</span>
+              <strong>{formatMoney(transfer.amountMinor, currency)}</strong>
+            </div>
+          ))}
+      </section>
+    </section>
+  )
 }
 
 function BalancePanel({
@@ -864,6 +1231,9 @@ function BalancePanel({
   onReportPayment,
   onRespondToPayment,
   onDemoPaymentAction,
+  currency,
+  onCloseTrip,
+  canCloseTrip,
   demoMode,
 }: {
   balances: ReturnType<typeof computeBalances>
@@ -874,6 +1244,9 @@ function BalancePanel({
   onReportPayment: (payeeUserId: string, amountMinor: number) => Promise<void>
   onRespondToPayment: (paymentId: string, confirm: boolean) => Promise<void>
   onDemoPaymentAction: (transfer: Transfer) => void
+  currency: string
+  onCloseTrip: () => Promise<void>
+  canCloseTrip: boolean
   demoMode: boolean
 }) {
   const [paymentError, setPaymentError] = useState('')
@@ -905,6 +1278,11 @@ function BalancePanel({
     }
   }
 
+  async function closeTrip() {
+    if (!window.confirm('Close this trip and create its final cost report? You will no longer be able to edit the trip or add expenses.')) return
+    await runPaymentAction('close-trip', onCloseTrip)
+  }
+
   return (
     <div className="balance-list">
       {members.map((member) => {
@@ -912,8 +1290,8 @@ function BalancePanel({
         return (
           <article className="balance-row" key={member.id}>
             <span className={`avatar ${member.color}`}>{member.initials}</span>
-            <div className="balance-person"><strong>{member.name}{member.id === userId && <span className="you-badge">YOU</span>}</strong><span>Paid {formatMoney(balances.paid[member.id] ?? 0)} · Share {formatMoney(balances.consumed[member.id] ?? 0)}</span></div>
-            <strong className={`balance-net ${net > 0 ? 'positive' : net < 0 ? 'negative' : ''}`}>{signedMoney(net)}</strong>
+            <div className="balance-person"><strong>{member.name}{member.id === userId && <span className="you-badge">YOU</span>}</strong><span>Paid {formatMoney(balances.paid[member.id] ?? 0, currency)} · Share {formatMoney(balances.consumed[member.id] ?? 0, currency)}</span></div>
+            <strong className={`balance-net ${net > 0 ? 'positive' : net < 0 ? 'negative' : ''}`}>{signedMoney(net, currency)}</strong>
           </article>
         )
       })}
@@ -930,7 +1308,7 @@ function BalancePanel({
           return (
             <div className="plan-transfer" key={`${transfer.from}-${transfer.to}`}>
               <span>{from?.name.split(' ')[0]} pays {to?.name.split(' ')[0]}</span>
-              <strong>{formatMoney(transfer.amountMinor)}</strong>
+              <strong>{formatMoney(transfer.amountMinor, currency)}</strong>
               {demoMode ? (
                 <div className="demo-payment-controls">
                   {pendingPayment ? (
@@ -1043,7 +1421,7 @@ function BalancePanel({
               <article className="payment-history-row" key={payment.id}>
                 <div className="payment-history-summary">
                   <strong>{payer?.name ?? 'Former member'} → {payee?.name ?? 'Former member'}</strong>
-                  <span>{formatMoney(payment.amount_minor)}</span>
+                  <span>{formatMoney(payment.amount_minor, currency)}</span>
                 </div>
                 {payment.status === 'pending' ? (
                   <div className="payment-history-status">
@@ -1079,7 +1457,52 @@ function BalancePanel({
           })}
         </section>
       )}
+      {canCloseTrip && <section className="trip-close-card"><div><strong>Ready to wrap up?</strong><p>Close the trip to generate the final per-person report and spending charts.</p></div><button className="primary-button" disabled={busyPaymentId === 'close-trip'} onClick={() => void closeTrip()} type="button">{busyPaymentId === 'close-trip' ? 'Closing…' : 'Close trip and view report'}</button></section>}
     </div>
+  )
+}
+
+function MemberActivityEditor({
+  member,
+  tripEndsOn,
+  onSave,
+}: {
+  member: Member
+  tripEndsOn: string
+  onSave: (activeUntil: string | null) => Promise<void>
+}) {
+  const [activeUntil, setActiveUntil] = useState(member.activeUntil ?? '')
+  const [error, setError] = useState('')
+  const [saving, setSaving] = useState(false)
+  useEffect(() => setActiveUntil(member.activeUntil ?? ''), [member.activeUntil])
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaving(true)
+    setError('')
+    try {
+      await onSave(activeUntil || null)
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not update this member.')
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return (
+    <form className="member-activity-form" onSubmit={(event) => void submit(event)}>
+      <label htmlFor={`member-active-until-${member.id}`}>Last active day</label>
+      <input
+        id={`member-active-until-${member.id}`}
+        max={tripEndsOn}
+        min={member.activeFrom}
+        onChange={(event) => setActiveUntil(event.target.value)}
+        type="date"
+        value={activeUntil}
+      />
+      <button className="text-button" disabled={saving} type="submit">{saving ? 'Saving…' : activeUntil ? 'Save date' : 'Set active again'}</button>
+      {error && <span className="form-error" role="alert">{error}</span>}
+    </form>
   )
 }
 
@@ -1091,6 +1514,8 @@ function PeoplePanel({
   requests,
   onUpdateUpiId,
   onReviewRequest,
+  onSetMemberActiveUntil,
+  tripEndsOn,
   readOnly,
 }: {
   members: Member[]
@@ -1100,22 +1525,30 @@ function PeoplePanel({
   requests: TripWorkspace['requests']
   onUpdateUpiId: TripDashboardProps['onUpdateUpiId']
   onReviewRequest: TripDashboardProps['onReviewRequest']
+  onSetMemberActiveUntil: TripDashboardProps['onSetMemberActiveUntil']
+  tripEndsOn: string
   readOnly: boolean
 }) {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<'code' | 'link' | ''>('')
   const [error, setError] = useState('')
   const [upiId, setUpiId] = useState(() => members.find((member) => member.id === currentUserId)?.upiId ?? '')
   const [upiSaved, setUpiSaved] = useState(false)
   const [savingUpiId, setSavingUpiId] = useState(false)
 
-  async function copyCode() {
+  async function copyInvite(value: 'code' | 'link') {
     try {
-      await navigator.clipboard.writeText(joinCode)
-      setCopied(true)
+      if (value === 'code') {
+        await navigator.clipboard.writeText(joinCode)
+      } else {
+        const inviteUrl = new URL('/', window.location.origin)
+        inviteUrl.searchParams.set('join', joinCode)
+        await navigator.clipboard.writeText(inviteUrl.toString())
+      }
+      setCopied(value)
       setError('')
-      window.setTimeout(() => setCopied(false), 2000)
+      window.setTimeout(() => setCopied(''), 2000)
     } catch {
-      setError('Could not copy the code. Select and copy it manually.')
+      setError(`Could not copy the ${value === 'link' ? 'invite link' : 'code'}. Select and copy it manually.`)
     }
   }
 
@@ -1171,8 +1604,11 @@ function PeoplePanel({
             {upiSaved && <p className="upi-save-status" role="status">UPI ID saved.</p>}
           </section>
           <section className="group-code-card">
-            <div><span className="rail-overline">INVITE PEOPLE TO THIS TRIP</span><strong>{joinCode}</strong><p>Share this code. New people must be approved by a trip admin.</p></div>
-            <button className="primary-button" onClick={() => void copyCode()} type="button">{copied ? <CopyCheck size={16} /> : <Copy size={16} />}{copied ? 'Copied' : 'Copy code'}</button>
+            <div><span className="rail-overline">INVITE PEOPLE TO THIS TRIP</span><strong>{joinCode}</strong><p>Share the invite link or code. New people must be approved by a trip admin.</p></div>
+            <div className="invite-actions">
+              <button className="primary-button" onClick={() => void copyInvite('link')} type="button">{copied === 'link' ? <CopyCheck size={16} /> : <Copy size={16} />}{copied === 'link' ? 'Link copied' : 'Copy invite link'}</button>
+              <button className="secondary-button" onClick={() => void copyInvite('code')} type="button">{copied === 'code' ? 'Code copied' : 'Copy code'}</button>
+            </div>
           </section>
         </>
       )}
@@ -1181,10 +1617,15 @@ function PeoplePanel({
           <span className={`avatar ${member.color}`}>{member.initials}</span>
           <div className="person-info">
             <strong>{member.name}{member.id === currentUserId && <span className="you-badge">YOU</span>}</strong>
-            <span>{member.role} · Joined {shortDate(member.activeFrom)}</span>
+            <span>{member.role} · Joined {routeDateTimeFormatter.format(new Date(member.joinedAt))}</span>
             {member.upiId && <small className="person-upi-id">{member.upiId}</small>}
           </div>
-          <span className="member-status"><span /> Active</span>
+          <span className={`member-status ${member.activeUntil && member.activeUntil < new Date().toISOString().slice(0, 10) ? 'inactive' : ''}`}><span /> {member.activeUntil && member.activeUntil < new Date().toISOString().slice(0, 10) ? `Left after ${shortDate(member.activeUntil)}` : 'Active'}</span>
+          {!readOnly && (isAdmin || member.id === currentUserId) && <MemberActivityEditor
+            member={member}
+            tripEndsOn={tripEndsOn}
+            onSave={(activeUntil) => onSetMemberActiveUntil(member.id, activeUntil)}
+          />}
         </article>
       ))}
       {isAdmin && requests.length > 0 && (

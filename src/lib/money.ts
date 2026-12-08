@@ -35,6 +35,8 @@ export interface PaymentLite {
   status: 'pending' | 'confirmed' | 'declined'
 }
 
+const moneyFormatters = new Map<string, Intl.NumberFormat>()
+
 export function isEligible(member: MemberWindow, spentOn: DateStr) {
   return member.activeFrom <= spentOn && (member.activeUntil === null || spentOn <= member.activeUntil)
 }
@@ -52,7 +54,13 @@ export function parseMoney(input: string): Minor | null {
 
 export function formatMoney(minor: Minor, currency = 'INR') {
   if (!Number.isSafeInteger(minor)) throw new Error('INVALID_MINOR_AMOUNT')
-  return new Intl.NumberFormat('en-IN', { style: 'currency', currency }).format(minor / 100)
+  const code = currency.toUpperCase()
+  let formatter = moneyFormatters.get(code)
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('en-IN', { style: 'currency', currency: code })
+    moneyFormatters.set(code, formatter)
+  }
+  return formatter.format(minor / 100)
 }
 
 function hash32(value: string) {

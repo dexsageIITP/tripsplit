@@ -19,8 +19,13 @@ export type ProfileUpiIdRow = {
 export type TripRow = {
   id: string
   name: string
+  origin: string
+  destination: string
   starts_on: string
   ends_on: string
+  currency: string
+  status: 'active' | 'closed'
+  closed_at: string | null
   join_code: string
   created_by: string
   created_at: string
@@ -49,11 +54,16 @@ export type TripStopRow = {
   id: string
   trip_id: string
   position: number
+  kind: 'origin' | 'intermediate' | 'destination'
   city: string
   detail: string
   visit_date: string
   transport: string
   duration: string
+  arrival_at: string | null
+  departure_at: string | null
+  stay_duration: string
+  travel_mode: string
   icon: string
   latitude: number | null
   longitude: number | null
@@ -68,6 +78,8 @@ export type TripExpenseRow = {
   paid_by_user_id: string
   spent_on: string
   category: string
+  is_fixed: boolean
+  split_type: 'equal' | 'exact'
   created_by: string
   created_at: string
 }
@@ -105,26 +117,49 @@ export interface Database {
     Views: Record<string, never>
     Functions: {
       create_trip: {
-        Args: { p_name: string; p_starts_on: string; p_ends_on: string }
+        Args: { p_name: string; p_origin: string; p_destination: string; p_starts_on: string; p_ends_on: string; p_currency: string }
         Returns: string
       }
       delete_trip: { Args: { p_trip_id: string }; Returns: undefined }
+      update_trip_settings: {
+        Args: { p_trip_id: string; p_name: string; p_origin: string; p_destination: string; p_starts_on: string; p_ends_on: string; p_currency: string }
+        Returns: undefined
+      }
+      set_trip_member_active_until: { Args: { p_trip_id: string; p_user_id: string; p_active_until: string | null }; Returns: undefined }
+      close_trip: { Args: { p_trip_id: string }; Returns: undefined }
       request_to_join: { Args: { p_join_code: string }; Returns: string }
       review_join_request: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined }
       add_trip_stop: {
         Args: {
           p_trip_id: string
+          p_before_stop_id: string | null
           p_city: string
           p_detail: string
-          p_visit_date: string
-          p_transport: string
-          p_duration: string
-          p_icon: string
+          p_arrival_at: string | null
+          p_departure_at: string | null
+          p_stay_duration: string
+          p_travel_mode: string
           p_latitude: number | null
           p_longitude: number | null
         }
         Returns: string
       }
+      update_trip_stop: {
+        Args: {
+          p_stop_id: string
+          p_city: string
+          p_detail: string
+          p_arrival_at: string | null
+          p_departure_at: string | null
+          p_stay_duration: string
+          p_travel_mode: string
+          p_latitude: number | null
+          p_longitude: number | null
+        }
+        Returns: undefined
+      }
+      delete_trip_stop: { Args: { p_stop_id: string }; Returns: undefined }
+      reorder_trip_stops: { Args: { p_trip_id: string; p_stop_ids: string[] }; Returns: undefined }
       create_trip_expense: {
         Args: {
           p_trip_id: string
@@ -134,6 +169,8 @@ export interface Database {
           p_spent_on: string
           p_category: string
           p_splits: { user_id: string; share_minor: number }[]
+          p_is_fixed: boolean
+          p_split_type: 'equal' | 'exact'
         }
         Returns: string
       }
