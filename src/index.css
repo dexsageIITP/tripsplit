@@ -16,6 +16,12 @@
   --border: #e4e4ee;
   --ink: #12103a;
   --ink-muted: #5d5b7a;
+  --control-height: 42px;
+  --control-height-mobile: 48px;
+  --control-icon-size: 40px;
+  --control-radius: 10px;
+  --control-border: #e4e3ed;
+  --control-focus: rgb(75 63 214 / 13%);
 
   color: var(--ink);
   background: var(--bg);
@@ -33,16 +39,45 @@ body {
 
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
-select:focus-visible {
-  outline: 3px solid rgb(75 63 214 / 45%);
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid rgb(75 63 214 / 48%);
   outline-offset: 2px;
+}
+
+select {
+  appearance: none;
+  background-color: #fff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' fill='none' stroke='%2377758f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-position: right 12px center;
+  background-repeat: no-repeat;
+  background-size: 16px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
+  color: var(--ink);
+  cursor: pointer;
+  min-height: var(--control-height);
+  padding-right: 38px;
+}
+
+select:disabled {
+  cursor: not-allowed;
+  opacity: .65;
+}
+
+@media (max-width: 640px) {
+  select {
+    min-height: var(--control-height-mobile);
+  }
 }
 
 ::selection {

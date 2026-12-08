@@ -37,8 +37,8 @@
 .trip-switcher {
   align-items: center;
   background: #faf9ff;
-  border: 1px solid #eeecf6;
-  border-radius: 12px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
   color: var(--ink);
   display: flex;
   font: inherit;
@@ -98,14 +98,14 @@
   align-items: center;
   background: transparent;
   border: 0;
-  border-radius: 10px;
+  border-radius: var(--control-radius);
   color: #77758f;
   cursor: pointer;
   display: flex;
   font-size: 12px;
   font-weight: 600;
   gap: 12px;
-  min-height: 43px;
+  min-height: var(--control-height);
   padding: 0 12px;
   text-align: left;
   transition: background 150ms ease, color 150ms ease;
@@ -181,7 +181,15 @@
   font-size: 10px;
   font-weight: 700;
   gap: 5px;
-  padding: 0;
+  min-height: 32px;
+  padding: 4px 2px;
+  border-radius: 7px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.invite-card > button:hover,
+.text-button:hover:not(:disabled) {
+  background: #f2f0fb;
 }
 
 .help-link {
@@ -231,12 +239,25 @@
 }
 
 .more-button {
-  background: transparent;
-  border: 0;
+  align-items: center;
+  background: #fff;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
   color: #85839a;
   cursor: pointer;
+  display: inline-flex;
   font-size: 20px;
   letter-spacing: 1px;
+  height: var(--control-icon-size);
+  justify-content: center;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  width: var(--control-icon-size);
+}
+
+.more-button:hover:not(:disabled) {
+  background: #f7f6fc;
+  border-color: #d3d0e5;
+  color: var(--brand-700);
 }
 
 .main-panel {
@@ -273,15 +294,21 @@
 }
 
 .breadcrumb-link {
+  align-items: center;
   background: none;
   border: 0;
+  border-radius: 7px;
   color: inherit;
   cursor: pointer;
+  display: inline-flex;
   font: inherit;
-  padding: 0;
+  min-height: 32px;
+  padding: 4px 5px;
+  transition: background-color 150ms ease, color 150ms ease;
 }
 
 .breadcrumb-link:hover {
+  background: #f2f0fb;
   color: var(--brand-700);
 }
 
@@ -323,23 +350,43 @@
 .icon-button {
   align-items: center;
   background: #fff;
-  border: 1px solid #e9e8ef;
-  border-radius: 9px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
   color: #77758d;
   cursor: pointer;
   display: inline-flex;
-  height: 35px;
+  height: var(--control-icon-size);
   justify-content: center;
-  width: 35px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  width: var(--control-icon-size);
+}
+
+.icon-button:hover:not(:disabled) {
+  background: #f7f6fc;
+  border-color: #d3d0e5;
+  color: var(--brand-700);
+}
+
+.icon-button:disabled {
+  cursor: wait;
+  opacity: .6;
 }
 
 .top-avatars {
   align-items: center;
   background: none;
-  border: 0;
+  border: 1px solid transparent;
+  border-radius: var(--control-radius);
   cursor: pointer;
   display: flex;
-  padding: 0;
+  min-height: var(--control-icon-size);
+  padding: 4px 5px;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.top-avatars:hover {
+  background: #faf9ff;
+  border-color: #eeecf6;
 }
 
 .avatar-small {
@@ -426,7 +473,7 @@ h1 {
   align-items: center;
   background: var(--brand-900);
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--control-radius);
   box-shadow: 0 5px 12px rgb(20 9 94 / 16%);
   color: #fff;
   cursor: pointer;
@@ -435,14 +482,22 @@ h1 {
   font-weight: 650;
   gap: 8px;
   justify-content: center;
-  min-height: 41px;
+  min-height: var(--control-height);
   padding: 0 15px;
-  transition: background 150ms ease, transform 150ms ease;
+  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
-.primary-button:hover {
+.primary-button:hover:not(:disabled) {
   background: #251483;
+  box-shadow: 0 7px 16px rgb(20 9 94 / 19%);
   transform: translateY(-1px);
+}
+
+.primary-button:disabled {
+  box-shadow: none;
+  cursor: wait;
+  opacity: .65;
+  transform: none;
 }
 
 .trip-hero {
@@ -886,9 +941,15 @@ h1 {
   color: #76728f;
   cursor: pointer;
   display: flex;
-  height: 27px;
+  height: var(--control-icon-size);
   justify-content: center;
-  width: 27px;
+  transition: background-color 150ms ease, color 150ms ease;
+  width: var(--control-icon-size);
+}
+
+.round-arrow:hover:not(:disabled) {
+  background: #eeecf8;
+  color: var(--brand-700);
 }
 
 .next-stop {
@@ -1159,12 +1220,12 @@ h1 {
 
 .upi-settings-card form .text-input {
   flex: 1;
-  min-height: 40px;
+  min-height: var(--control-height);
 }
 
 .upi-settings-card form .primary-button {
   flex: 0 0 auto;
-  min-height: 40px;
+  min-height: var(--control-height);
 }
 
 .upi-save-status {
@@ -1196,9 +1257,9 @@ h1 {
 
 .group-code-card .primary-button {
   flex: 0 0 auto;
-  font-size: 9px;
-  min-height: 36px;
-  padding: 0 10px;
+  font-size: 10px;
+  min-height: var(--control-height);
+  padding: 0 12px;
 }
 
 .join-requests {
@@ -1254,27 +1315,39 @@ h1 {
 .reject-button {
   align-items: center;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--control-radius);
   cursor: pointer;
   display: inline-flex;
   font: inherit;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 650;
   gap: 4px;
-  min-height: 30px;
-  padding: 0 8px;
+  min-height: var(--control-height);
+  padding: 0 12px;
 }
 
 .approve-button {
   background: #edf8f1;
   border-color: #d7eddf;
   color: #287348;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .reject-button {
   background: #fff5f2;
   border-color: #f3e1dc;
   color: #a95749;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.approve-button:hover:not(:disabled) {
+  background: #e1f3e8;
+  border-color: #bfe2cd;
+}
+
+.reject-button:hover:not(:disabled) {
+  background: #ffebe6;
+  border-color: #ebcbc4;
 }
 
 .toast-error {
@@ -1297,12 +1370,23 @@ h1 {
 }
 
 .toast-error button {
+  align-items: center;
   background: none;
   border: 0;
+  border-radius: 7px;
   color: inherit;
   cursor: pointer;
   display: inline-flex;
-  padding: 2px;
+  flex: 0 0 32px;
+  height: 32px;
+  justify-content: center;
+  padding: 0;
+  transition: background-color 150ms ease;
+  width: 32px;
+}
+
+.toast-error button:hover {
+  background: rgb(163 74 61 / 10%);
 }
 
 .route-panel {
@@ -1411,14 +1495,50 @@ h1 {
 }
 
 .trip-settings-card > summary {
+  align-items: center;
+  background: #faf9ff;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
   color: #282542;
   cursor: pointer;
+  display: flex;
   font-size: 11px;
   font-weight: 720;
+  justify-content: space-between;
+  list-style: none;
+  min-height: var(--control-height);
+  padding: 0 13px;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.trip-settings-card > summary::-webkit-details-marker {
+  display: none;
+}
+
+.trip-settings-card > summary::after {
+  border-bottom: 1.5px solid currentColor;
+  border-right: 1.5px solid currentColor;
+  content: '';
+  flex: 0 0 auto;
+  height: 7px;
+  margin: -4px 2px 0 12px;
+  transform: rotate(45deg);
+  transition: transform 150ms ease;
+  width: 7px;
+}
+
+.trip-settings-card > summary:hover {
+  background: #f5f3ff;
+  border-color: #d8d4ee;
 }
 
 .trip-settings-card[open] > summary {
   margin-bottom: 14px;
+}
+
+.trip-settings-card[open] > summary::after {
+  margin-top: 4px;
+  transform: rotate(225deg);
 }
 
 .trip-settings-card form {
@@ -1996,19 +2116,21 @@ h1 {
   align-items: center;
   background: var(--brand-900);
   border: 0;
-  border-radius: 7px;
+  border-radius: var(--control-radius);
   color: #fff;
   cursor: pointer;
   display: inline-flex;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   gap: 5px;
-  min-height: 34px;
-  padding: 0 10px;
+  min-height: var(--control-height);
+  padding: 0 13px;
+  transition: background-color 150ms ease, box-shadow 150ms ease;
 }
 
-.copy-upi-button:hover {
+.copy-upi-button:hover:not(:disabled) {
   background: var(--brand-700);
+  box-shadow: 0 4px 10px rgb(20 9 94 / 16%);
 }
 
 .payment-unavailable {
@@ -2025,16 +2147,17 @@ h1 {
   align-items: center;
   background: #eaf6ed;
   border: 1px solid #d5eadb;
-  border-radius: 7px;
+  border-radius: var(--control-radius);
   color: #32734b;
   cursor: pointer;
   display: inline-flex;
   font: inherit;
-  font-size: 9px;
+  font-size: 10px;
   font-weight: 700;
   justify-content: center;
-  min-height: 34px;
-  padding: 0 10px;
+  min-height: var(--control-height);
+  padding: 0 13px;
+  transition: background-color 150ms ease, border-color 150ms ease;
 }
 
 .payment-action-button:hover:not(:disabled) {
@@ -2141,16 +2264,23 @@ h1 {
 .invite-button {
   align-items: center;
   background: #fff;
-  border: 0;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
   color: var(--brand-700);
   cursor: pointer;
   display: flex;
   font-size: 10px;
   font-weight: 650;
   gap: 8px;
-  min-height: 47px;
-  padding: 0 15px;
+  min-height: var(--control-height);
+  padding: 0 13px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
   width: 100%;
+}
+
+.invite-button:hover:not(:disabled) {
+  background: #faf9ff;
+  border-color: #d3d0e5;
 }
 
 .invite-button:disabled {
@@ -2235,7 +2365,7 @@ h1 {
   border: 1px solid #e9e7f2;
   border-radius: 10px;
   display: flex;
-  height: 52px;
+  height: var(--control-height);
   padding: 0 13px;
 }
 
@@ -2263,22 +2393,37 @@ h1 {
 }
 
 .text-input {
-  background: #fff;
-  border: 1px solid #e7e6ed;
-  border-radius: 8px;
+  background-color: #fff;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
   color: #34314d;
   font: inherit;
   font-size: 10px;
-  height: 39px;
+  height: var(--control-height);
   outline: 0;
-  padding: 0 10px;
+  padding: 0 12px;
   width: 100%;
+}
+
+.text-input:is(select) {
+  font-size: 11px;
+  padding-right: 38px;
+}
+
+.text-input:disabled {
+  background-color: #f7f6fa;
+  color: #8a879d;
+  cursor: not-allowed;
 }
 
 .text-input:focus,
 .amount-input-wrap:focus-within {
   border-color: #8d82dc;
-  box-shadow: 0 0 0 3px rgb(99 84 190 / 10%);
+  box-shadow: 0 0 0 3px var(--control-focus);
+}
+
+.add-stop-form textarea.text-input {
+  height: auto;
 }
 
 .form-two-col {
@@ -2470,6 +2615,18 @@ h1 {
     padding: 25px 16px 87px;
   }
 
+  .primary-button:not(.add-expense-top) {
+    min-height: var(--control-height-mobile);
+  }
+
+  .text-input {
+    min-height: var(--control-height-mobile);
+  }
+
+  .amount-input-wrap {
+    height: var(--control-height-mobile);
+  }
+
   .page-title-row {
     align-items: flex-start;
     gap: 12px;
@@ -2487,8 +2644,8 @@ h1 {
   .add-expense-top {
     font-size: 0;
     gap: 0;
-    height: 39px;
-    min-height: 39px;
+    height: var(--control-icon-size);
+    min-height: var(--control-icon-size);
     padding: 0;
     width: 40px;
   }
@@ -2695,7 +2852,7 @@ h1 {
 
   .group-code-card .primary-button {
     font-size: 11px;
-    min-height: 40px;
+    min-height: var(--control-height-mobile);
   }
 
   .upi-settings-card > div > strong {
@@ -2715,7 +2872,7 @@ h1 {
 
   .upi-settings-card form .text-input,
   .upi-settings-card form .primary-button {
-    min-height: 48px;
+    min-height: var(--control-height-mobile);
     width: 100%;
   }
 
@@ -2735,7 +2892,7 @@ h1 {
   .approve-button,
   .reject-button {
     font-size: 11px;
-    min-height: 40px;
+    min-height: var(--control-height-mobile);
   }
 
   .route-map-heading h3 {
@@ -2793,7 +2950,7 @@ h1 {
 
   .copy-upi-button {
     font-size: 11px;
-    min-height: 40px;
+    min-height: var(--control-height-mobile);
   }
 
   .payment-unavailable,
@@ -2806,7 +2963,7 @@ h1 {
 
   .payment-action-button {
     font-size: 11px;
-    min-height: 40px;
+    min-height: var(--control-height-mobile);
   }
 
   .payment-history h3,
@@ -2825,7 +2982,7 @@ h1 {
 
   .invite-button {
     font-size: 12px;
-    min-height: 50px;
+    min-height: var(--control-height-mobile);
   }
 
   .toast-error {

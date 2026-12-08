@@ -57,15 +57,22 @@
 .account-info-trigger {
   align-items: center;
   background: #fff;
-  border: 1px solid #e9e8ef;
-  border-radius: 9px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
   color: #77758d;
   cursor: pointer;
   display: inline-flex;
-  height: 35px;
+  height: var(--control-icon-size);
   justify-content: center;
   list-style: none;
-  width: 35px;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  width: var(--control-icon-size);
+}
+
+.account-info-trigger:hover {
+  background: #f7f6fc;
+  border-color: #d3d0e5;
+  color: var(--brand-700);
 }
 
 .account-info-trigger::-webkit-details-marker {
@@ -73,6 +80,8 @@
 }
 
 .account-info-menu[open] > .account-info-trigger {
+  background: #f7f6fc;
+  border-color: #d3d0e5;
   color: var(--brand-700);
 }
 
@@ -192,19 +201,39 @@
 .auth-input-wrap {
   align-items: center;
   background: #fff;
-  border: 1px solid #e8e7ef;
-  border-radius: 9px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
   color: var(--ink);
   display: flex;
-  min-height: 42px;
-  padding: 0 11px;
+  height: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0 12px;
   transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 
 .auth-input-wrap:focus-within,
 .auth-field > input:focus {
   border-color: #8376df;
-  box-shadow: 0 0 0 3px rgb(75 63 214 / 9%);
+  box-shadow: 0 0 0 3px var(--control-focus);
+  outline: 0;
+}
+
+.auth-field > select {
+  background-color: #fff;
+  border-color: var(--control-border);
+  border-radius: var(--control-radius);
+  color: var(--ink);
+  font-size: 11px;
+  height: var(--control-height);
+  min-height: var(--control-height);
+  padding: 0 38px 0 12px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+  width: 100%;
+}
+
+.auth-field > select:focus {
+  border-color: #8376df;
+  box-shadow: 0 0 0 3px var(--control-focus);
   outline: 0;
 }
 
@@ -238,7 +267,7 @@
 
 .auth-submit,
 .picker-submit {
-  min-height: 44px;
+  min-height: var(--control-height);
   width: 100%;
 }
 
@@ -249,8 +278,8 @@
 .auth-google-button {
   align-items: center;
   background: #fff;
-  border: 1px solid #dedde7;
-  border-radius: 9px;
+  border: 1px solid var(--control-border);
+  border-radius: var(--control-radius);
   color: #25223f;
   cursor: pointer;
   display: flex;
@@ -259,8 +288,8 @@
   gap: 10px;
   justify-content: center;
   margin-top: 20px;
-  min-height: 44px;
-  transition: background 150ms ease, border-color 150ms ease;
+  min-height: var(--control-height);
+  transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
   width: 100%;
 }
 
@@ -326,7 +355,15 @@
   font: inherit;
   font-size: inherit;
   font-weight: 700;
-  padding: 2px;
+  border-radius: 7px;
+  min-height: 32px;
+  padding: 4px 3px;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.auth-switch button:hover,
+.picker-message button:hover {
+  background: #f2f0fb;
 }
 
 .github-repo-link {
@@ -338,13 +375,13 @@
   box-shadow: 0 4px 14px rgb(34 24 93 / 12%);
   color: #858298;
   display: flex;
-  height: 36px;
+  height: var(--control-icon-size);
   justify-content: center;
   padding: 0;
   position: fixed;
   right: 16px;
   text-decoration: none;
-  width: 36px;
+  width: var(--control-icon-size);
   z-index: 8;
 }
 
@@ -525,7 +562,7 @@
 }
 
 .picker-card .auth-field > input {
-  min-height: 39px;
+  min-height: var(--control-height);
 }
 
 .picker-submit {
@@ -576,14 +613,14 @@
   align-items: center;
   background: #fff5f4;
   border: 1px solid #f3d9d7;
-  border-radius: 9px;
+  border-radius: var(--control-radius);
   color: #b44444;
   cursor: pointer;
   display: inline-flex;
-  flex: 0 0 44px;
-  height: 44px;
+  flex: 0 0 var(--control-icon-size);
+  height: var(--control-icon-size);
   justify-content: center;
-  width: 44px;
+  width: var(--control-icon-size);
 }
 
 .trip-delete-button:hover:not(:disabled) {
@@ -692,8 +729,10 @@
   }
 
   .auth-field > input,
+  .auth-field > select,
   .auth-input-wrap {
-    min-height: 48px;
+    height: var(--control-height-mobile);
+    min-height: var(--control-height-mobile);
   }
 
   .auth-field > input,
@@ -702,9 +741,10 @@
   }
 
   .auth-submit,
-  .picker-submit {
+  .picker-submit,
+  .auth-google-button {
     font-size: 15px;
-    min-height: 48px;
+    min-height: var(--control-height-mobile);
   }
 
   .auth-switch {
@@ -757,7 +797,13 @@
   }
 
   .picker-card .auth-field > input {
-    min-height: 48px;
+    height: var(--control-height-mobile);
+    min-height: var(--control-height-mobile);
+  }
+
+  .picker-card .auth-field > select {
+    height: var(--control-height-mobile);
+    min-height: var(--control-height-mobile);
   }
 
   .trip-choice strong {
