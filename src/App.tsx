@@ -524,17 +524,17 @@ function App({
           <section className="stats-row" aria-label="Trip totals">
             <article className="stat-card">
               <span className="stat-icon spend-icon"><CreditCard size={17} /></span>
-              <div><span className="stat-label">Total spent</span><strong>{formatMoney(totalSpent, currency)}</strong></div>
+              <div><span className="stat-label">Total Spent</span><strong>{formatMoney(totalSpent, currency)}</strong></div>
               <span className="stat-note">{expenses.length} expenses</span>
             </article>
             <article className="stat-card">
               <span className="stat-icon owed-icon"><ArrowDownLeft size={17} /></span>
-              <div><span className="stat-label">You paid</span><strong>{formatMoney(balances.paid[user.id] ?? 0, currency)}</strong></div>
+              <div><span className="stat-label">You Paid</span><strong>{formatMoney(balances.paid[user.id] ?? 0, currency)}</strong></div>
               <span className="stat-note">so far</span>
             </article>
             <article className="stat-card">
               <span className="stat-icon crew-icon"><UsersRound size={17} /></span>
-              <div><span className="stat-label">Your crew</span><strong>{members.length} people</strong></div>
+              <div><span className="stat-label">Your Crew</span><strong>{members.length} people</strong></div>
               <span className="stat-note">all together</span>
             </article>
           </section>
