@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
-import { ArrowUpRight, Compass, LoaderCircle, LockKeyhole, Mail, Plus, Trash2, UsersRound, WalletCards } from 'lucide-react'
+import { ArrowUpRight, Compass, LoaderCircle, LockKeyhole, LogOut, Mail, Plus, Trash2, UsersRound, WalletCards } from 'lucide-react'
 import AccountInfoMenu from './AccountInfoMenu'
 import type { TripDashboardProps } from './App'
 import type { JoinRequestRow } from './lib/database.types'
@@ -628,7 +628,7 @@ function TripPicker({
         <div>
           <span>Hi, {userName}</span>
           <AccountInfoMenu email={userEmail} name={userName} />
-          <button className="text-button" onClick={onSignOut} type="button">Sign out</button>
+          <button className="signout-button" onClick={onSignOut} type="button"><LogOut size={15} /> Sign out</button>
         </div>
       </header>
       <main className="picker-content">
@@ -700,7 +700,7 @@ function TripPicker({
             <h2>Join a trip</h2>
             <p>Enter the group code shared by a trip member. An admin must approve your request.</p>
             <label className="auth-field"><span>Group code</span><input autoCapitalize="characters" maxLength={10} minLength={6} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="e.g. 4F8A21C0DD" required value={code} /></label>
-            <button className="primary-button picker-submit" disabled={busy} type="submit">{busy ? 'Sending…' : 'Request to join'}<ArrowUpRight size={15} /></button>
+            <button className="primary-button picker-submit join-submit" disabled={busy} type="submit">{busy ? 'Sending…' : 'Request to join'}<ArrowUpRight size={15} /></button>
           </form>
         </div>
         {formError && <p className="form-error picker-message" role="alert">{formError}</p>}
