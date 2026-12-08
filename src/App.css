@@ -369,12 +369,6 @@
   color: var(--brand-700);
 }
 
-.icon-button[aria-label="Sign out"]:hover:not(:disabled) {
-  background: #fff4f1;
-  border-color: #eacbc5;
-  color: #a8473e;
-}
-
 .icon-button:disabled {
   cursor: wait;
   opacity: .6;

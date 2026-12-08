@@ -267,7 +267,11 @@ function AuthScreen({ onBack }: { onBack: () => void }) {
           <label className="auth-field"><span>Email address</span><span className="auth-input-wrap"><Mail size={16} /><input autoComplete="email" onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required type="email" value={email} /></span></label>
           <label className="auth-field"><span>Password</span><span className="auth-input-wrap"><LockKeyhole size={16} /><input autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" required type="password" value={password} /></span></label>
           {notice && <p className="auth-notice" role="status">{notice}</p>}
-          <button className="primary-button auth-submit" disabled={busy} type="submit">{busy ? <LoaderCircle className="spin" size={17} /> : null}{mode === 'login' ? 'Sign in' : 'Create account'}<ArrowUpRight size={16} /></button>
+          <button className="auth-submit" disabled={busy} type="submit">
+            {busy && <LoaderCircle className="auth-submit-spinner spin" size={16} />}
+            <span className="auth-submit-label">{busy ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : mode === 'login' ? 'Sign in' : 'Create account'}</span>
+            <ArrowUpRight className="auth-submit-arrow" size={16} />
+          </button>
         </form>
         <p className="auth-switch">
           {mode === 'login' ? 'New to TripSplit?' : 'Already have an account?'}
@@ -690,7 +694,10 @@ function TripPicker({
               <label className="auth-field"><span>Ends</span><input min={startsOn} onChange={(event) => setEndsOn(event.target.value)} required type="date" value={endsOn} /></label>
             </div>
             <label className="auth-field"><span>Base currency</span><select onChange={(event) => setCurrency(event.target.value)} value={currency}><option value="INR">INR · Indian rupee</option><option value="USD">USD · US dollar</option><option value="EUR">EUR · euro</option><option value="GBP">GBP · British pound</option><option value="CAD">CAD · Canadian dollar</option><option value="AUD">AUD · Australian dollar</option></select></label>
-            <button className="primary-button picker-submit" disabled={busy} type="submit">{busy ? 'Creating…' : 'Create trip'}<ArrowUpRight size={15} /></button>
+            <button className="picker-submit" disabled={busy} type="submit">
+              <span className="picker-submit-label"><Plus size={16} /><span>{busy ? 'Creating…' : 'Create trip'}</span></span>
+              <ArrowUpRight className="picker-submit-arrow" size={16} />
+            </button>
           </form>
           <form className="picker-card" onSubmit={(event) => {
             event.preventDefault()
@@ -700,7 +707,10 @@ function TripPicker({
             <h2>Join a trip</h2>
             <p>Enter the group code shared by a trip member. An admin must approve your request.</p>
             <label className="auth-field"><span>Group code</span><input autoCapitalize="characters" maxLength={10} minLength={6} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="e.g. 4F8A21C0DD" required value={code} /></label>
-            <button className="primary-button picker-submit join-submit" disabled={busy} type="submit">{busy ? 'Sending…' : 'Request to join'}<ArrowUpRight size={15} /></button>
+            <button className="picker-submit join-submit" disabled={busy} type="submit">
+              <span className="picker-submit-label"><UsersRound size={16} /><span>{busy ? 'Sending…' : 'Request to join'}</span></span>
+              <ArrowUpRight className="picker-submit-arrow" size={16} />
+            </button>
           </form>
         </div>
         {formError && <p className="form-error picker-message" role="alert">{formError}</p>}

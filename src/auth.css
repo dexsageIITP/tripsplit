@@ -267,12 +267,69 @@
 
 .auth-submit,
 .picker-submit {
+  border-radius: var(--control-radius);
   min-height: var(--control-height);
   width: 100%;
 }
 
 .auth-submit {
+  align-items: center;
+  background: var(--brand-900);
+  border: 0;
+  box-shadow: 0 4px 10px rgb(20 9 94 / 16%);
+  color: #fff;
+  cursor: pointer;
+  display: grid;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  justify-items: stretch;
   margin-top: 2px;
+  padding: 0 12px;
+  text-align: center;
+  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+
+.auth-submit:hover:not(:disabled) {
+  background: #251483;
+  box-shadow: 0 7px 15px rgb(20 9 94 / 21%);
+  transform: translateY(-1px);
+}
+
+.auth-submit-label {
+  grid-column: 2;
+  white-space: nowrap;
+}
+
+.auth-submit-spinner {
+  grid-column: 1;
+  justify-self: end;
+}
+
+.auth-submit-arrow {
+  background: rgb(255 255 255 / 14%);
+  border-radius: 8px;
+  box-sizing: content-box;
+  grid-column: 3;
+  height: 16px;
+  justify-self: end;
+  padding: 5px;
+  transition: background-color 150ms ease, transform 150ms ease;
+  width: 16px;
+}
+
+.auth-submit:hover:not(:disabled) .auth-submit-arrow {
+  background: rgb(255 255 255 / 21%);
+  transform: translateX(2px);
+}
+
+.auth-submit:disabled {
+  box-shadow: none;
+  cursor: wait;
+  opacity: .7;
+  transform: none;
 }
 
 .auth-google-button {
@@ -566,59 +623,73 @@
 }
 
 .picker-submit {
+  align-items: center;
   align-self: end;
-  background: linear-gradient(112deg, #21116f 0%, #3b2ba8 52%, #4d40d2 100%);
-  border: 1px solid rgb(255 255 255 / 12%);
-  border-radius: var(--control-radius);
-  box-shadow: 0 7px 16px rgb(45 31 168 / 22%), inset 0 1px 0 rgb(255 255 255 / 13%);
+  background: var(--brand-900);
+  border: 0;
+  box-shadow: 0 4px 10px rgb(20 9 94 / 16%);
+  color: #fff;
+  cursor: pointer;
   display: flex;
+  font-family: inherit;
   font-size: 11px;
-  font-weight: 720;
+  font-weight: 700;
+  gap: 10px;
   justify-content: space-between;
   min-height: var(--control-height);
-  padding: 0 7px 0 15px;
-  transition: background 160ms ease, box-shadow 160ms ease, transform 160ms ease;
+  padding: 0 13px;
+  transition: background-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
 }
 
 .picker-submit:hover:not(:disabled) {
-  background: linear-gradient(112deg, #1a0d5e 0%, #30218f 52%, #4133bf 100%);
-  box-shadow: 0 10px 21px rgb(45 31 168 / 27%), inset 0 1px 0 rgb(255 255 255 / 13%);
+  background: #251483;
+  box-shadow: 0 7px 15px rgb(20 9 94 / 21%);
   transform: translateY(-1px);
 }
 
-.picker-submit > svg {
-  background: rgb(255 255 255 / 16%);
-  border: 1px solid rgb(255 255 255 / 18%);
-  border-radius: 9px;
-  box-sizing: content-box;
-  flex: 0 0 auto;
-  height: 15px;
-  padding: 7px;
-  transition: background-color 160ms ease, transform 160ms ease;
-  width: 15px;
+.picker-submit-label {
+  align-items: center;
+  display: inline-flex;
+  gap: 9px;
+  min-width: 0;
 }
 
-.picker-submit:hover:not(:disabled) > svg {
-  background: rgb(255 255 255 / 23%);
+.picker-submit-label > svg {
+  background: rgb(255 255 255 / 14%);
+  border-radius: 8px;
+  box-sizing: border-box;
+  color: inherit;
+  flex: 0 0 auto;
+  height: 29px;
+  padding: 6px;
+  width: 29px;
+}
+
+.picker-submit-arrow {
+  flex: 0 0 auto;
+  transition: transform 150ms ease;
+}
+
+.picker-submit:hover:not(:disabled) .picker-submit-arrow {
   transform: translateX(2px);
 }
 
 .picker-submit.join-submit {
-  background: linear-gradient(112deg, #873909 0%, #a84b0d 52%, #bd5c16 100%);
-  box-shadow: 0 7px 16px rgb(168 75 13 / 21%), inset 0 1px 0 rgb(255 255 255 / 15%);
+  background: var(--brand-700);
+  box-shadow: 0 4px 10px rgb(45 31 168 / 17%);
 }
 
 .picker-submit.join-submit:hover:not(:disabled) {
-  background: linear-gradient(112deg, #733007 0%, #943e09 52%, #a94c10 100%);
-  box-shadow: 0 10px 21px rgb(168 75 13 / 27%), inset 0 1px 0 rgb(255 255 255 / 15%);
+  background: #251b8d;
+  box-shadow: 0 7px 15px rgb(45 31 168 / 23%);
 }
 
 .signout-button {
   align-items: center;
-  background: #fff;
-  border: 1px solid #eee1de;
+  background: transparent;
+  border: 1px solid #eeecf6;
   border-radius: var(--control-radius);
-  color: #8a554d;
+  color: #6f6c84;
   cursor: pointer;
   display: inline-flex;
   font-size: 10px;
@@ -630,9 +701,9 @@
 }
 
 .signout-button:hover {
-  background: #fff4f1;
-  border-color: #eacbc5;
-  color: #a8473e;
+  background: #f6f5fc;
+  border-color: #d8d5e8;
+  color: var(--brand-700);
 }
 
 .signout-button svg {
@@ -653,7 +724,7 @@
 }
 
 .signout-button:focus-visible {
-  outline-color: rgb(180 68 68 / 48%);
+  outline-color: rgb(75 63 214 / 48%);
 }
 
 .my-trips,
