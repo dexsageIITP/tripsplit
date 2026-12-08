@@ -39,8 +39,13 @@ import type { TripPayment, TripWorkspace } from './lib/trips'
 import AccountInfoMenu from './AccountInfoMenu'
 import './App.css'
 
-const RouteMap = lazy(() => import('./TripMap').then(({ RouteMap: Component }) => ({ default: Component })))
-const StopLocationMap = lazy(() => import('./TripMap').then(({ StopLocationMap: Component }) => ({ default: Component })))
+const loadTripMap = () => import('./TripMap')
+const RouteMap = lazy(() => loadTripMap().then(({ RouteMap: Component }) => ({ default: Component })))
+const StopLocationMap = lazy(() => loadTripMap().then(({ StopLocationMap: Component }) => ({ default: Component })))
+
+function prefetchTripMap() {
+  void loadTripMap().catch(() => undefined)
+}
 
 type Tab = 'expenses' | 'route' | 'balances' | 'people'
 type Category = 'Stay' | 'Food' | 'Transport' | 'Activities' | 'Shopping' | 'Other'
@@ -371,6 +376,11 @@ function App({
   const currentUser = members.find((member) => member.id === user.id)
   const nextStop = stops[1] ?? stops[0]
 
+  function selectTab(tab: Tab) {
+    if (tab === 'route') prefetchTripMap()
+    setActiveTab(tab)
+  }
+
   return (
     <div className="app-shell">
       <aside className="sidebar">
@@ -394,7 +404,9 @@ function App({
             <button
               className={`nav-item ${activeTab === id ? 'active' : ''}`}
               key={id}
-              onClick={() => setActiveTab(id)}
+              onClick={() => selectTab(id)}
+              onFocus={() => { if (id === 'route') prefetchTripMap() }}
+              onPointerEnter={() => { if (id === 'route') prefetchTripMap() }}
               type="button"
             >
               <Icon size={19} strokeWidth={1.9} />
@@ -608,7 +620,7 @@ function App({
               <section className="rail-card">
                 <div className="rail-heading">
                   <div><h3>Next Up</h3><span className="rail-overline">ON THE ITINERARY</span></div>
-                  <button className="round-arrow" type="button" aria-label="View Route" onClick={() => setActiveTab('route')}><ArrowUpRight size={16} /></button>
+                  <button className="round-arrow" type="button" aria-label="View Route" onClick={() => selectTab('route')}><ArrowUpRight size={16} /></button>
                 </div>
                 <div className="next-stop">
                   <div className="next-stop-date"><span>{nextStop?.date || 'NEXT'}</span><strong>{nextStop ? '→' : '-'}</strong></div>
@@ -633,7 +645,7 @@ function App({
                       const to = members.find((member) => member.id === transfer.to)
                       return <div className="transfer-row" key={`${transfer.from}-${transfer.to}`}><span>{from?.name.split(' ')[0]}</span><ArrowUpRight size={13} /><span>{to?.name.split(' ')[0]}</span><strong>{formatMoney(transfer.amountMinor, currency)}</strong></div>
                     })}
-                    <button className="text-button rail-link" type="button" onClick={() => setActiveTab('balances')}>See Full Plan <ArrowUpRight size={14} /></button>
+                    <button className="text-button rail-link" type="button" onClick={() => selectTab('balances')}>See Full Plan <ArrowUpRight size={14} /></button>
                   </div>
                 )}
               </section>
@@ -649,7 +661,7 @@ function App({
 
       <nav className="mobile-nav" aria-label="Trip sections">
         {navigation.map(({ id, label, icon: Icon }) => (
-          <button className={activeTab === id ? 'active' : ''} key={id} onClick={() => setActiveTab(id)} type="button">
+          <button className={activeTab === id ? 'active' : ''} key={id} onClick={() => selectTab(id)} onFocus={() => { if (id === 'route') prefetchTripMap() }} onPointerEnter={() => { if (id === 'route') prefetchTripMap() }} type="button">
             <Icon size={20} strokeWidth={1.9} /><span>{label}</span>
           </button>
         ))}

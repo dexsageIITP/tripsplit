@@ -30,9 +30,14 @@ import { isSupabaseConfigured, supabase } from './lib/supabase'
 import './auth.css'
 import './demo.css'
 
-const App = lazy(() => import('./App'))
+const loadApp = () => import('./App')
+const App = lazy(loadApp)
 const loadDemoExperience = () => import('./DemoExperience')
 const DemoExperience = lazy(loadDemoExperience)
+
+function prefetchApp() {
+  void loadApp().catch(() => undefined)
+}
 
 interface MyJoinRequest extends JoinRequestRow {
   tripName: string
@@ -92,7 +97,22 @@ export default function AuthApp() {
 }
 
 function LoadingScreen() {
-  return <div className="auth-page"><div className="auth-loading"><LoaderCircle className="spin" size={25} /> Loading TripSplit…</div></div>
+  return (
+    <div className="auth-page loading-page">
+      <section aria-label="Loading TripSplit" aria-live="polite" className="loading-card" role="status">
+        <Brand />
+        <div aria-hidden="true" className="loading-route">
+          <span className="loading-route-start" />
+          <span className="loading-route-end" />
+          <span className="loading-route-traveler"><Compass size={17} /></span>
+        </div>
+        <span className="loading-step">ONE MOMENT</span>
+        <h1>Getting Things Ready<span className="title-period">.</span></h1>
+        <p className="loading-message">Connecting your travel space.</p>
+        <div aria-hidden="true" className="loading-progress"><span /></div>
+      </section>
+    </div>
+  )
 }
 
 function StatusScreen({ title, message, onBack }: { title: string; message: string; onBack: () => void }) {
@@ -309,6 +329,7 @@ function SignedInApp({ session }: { session: Session }) {
         : { data: [], error: null }
       if (requestTrips.error) throw requestTrips.error
       const tripNames = new Map((requestTrips.data ?? []).map((trip) => [trip.id, trip.name]))
+      if (tripRows.length > 0) prefetchApp()
       setTrips(tripRows)
       setRequests(pendingRequests.map((request) => ({ ...request, tripName: tripNames.get(request.trip_id) ?? 'Trip' })))
       if (selectedTripId && !tripRows.some((trip) => trip.id === selectedTripId)) {

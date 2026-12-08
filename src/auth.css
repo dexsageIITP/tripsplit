@@ -514,20 +514,156 @@
   margin-top: 20px;
 }
 
-.auth-loading {
+.loading-page {
+  padding: 24px 18px;
+}
+
+.loading-card {
   align-items: center;
-  color: #77758f;
+  background: #fff;
+  border: 1px solid #eeedf3;
+  border-radius: 22px;
+  box-shadow: 0 18px 55px rgb(34 24 93 / 9%);
   display: flex;
+  flex-direction: column;
+  max-width: 360px;
+  padding: 32px 30px 30px;
+  text-align: center;
+  width: 100%;
+}
+
+.loading-card .auth-brand {
+  margin-bottom: 18px;
+}
+
+.loading-route {
+  height: 52px;
+  margin: 3px 0 8px;
+  position: relative;
+  width: 180px;
+}
+
+.loading-route::before {
+  background: linear-gradient(90deg, var(--accent-500), var(--brand-500));
+  content: '';
+  height: 2px;
+  left: 14px;
+  opacity: .32;
+  position: absolute;
+  right: 14px;
+  top: 25px;
+}
+
+.loading-route-start,
+.loading-route-end {
+  border-radius: 50%;
+  height: 8px;
+  position: absolute;
+  top: 22px;
+  width: 8px;
+}
+
+.loading-route-start {
+  background: var(--accent-500);
+  box-shadow: 0 0 0 4px rgb(255 138 43 / 13%);
+  left: 10px;
+}
+
+.loading-route-end {
+  background: var(--brand-500);
+  box-shadow: 0 0 0 4px rgb(75 63 214 / 10%);
+  right: 10px;
+}
+
+.loading-route-traveler {
+  align-items: center;
+  animation: loading-route-move 2.6s ease-in-out infinite;
+  background: #f3f1ff;
+  border: 1px solid #e1defc;
+  border-radius: 50%;
+  color: var(--brand-700);
+  display: flex;
+  height: 34px;
+  justify-content: center;
+  left: 0;
+  position: absolute;
+  top: 9px;
+  width: 34px;
+}
+
+.loading-step {
+  color: #a45d20;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: .14em;
+}
+
+.loading-card h1 {
+  color: #181638;
+  font-size: 22px;
+  font-weight: 750;
+  letter-spacing: -.7px;
+  line-height: 1.2;
+  margin: 9px 0 0;
+}
+
+.loading-message {
+  color: #858298;
   font-size: 12px;
-  gap: 10px;
+  margin: 8px 0 19px;
+}
+
+.loading-progress {
+  background: #eeedf4;
+  border-radius: 99px;
+  height: 4px;
+  overflow: hidden;
+  width: 174px;
+}
+
+.loading-progress span {
+  animation: loading-progress-move 1.8s ease-in-out infinite;
+  background: linear-gradient(90deg, var(--accent-500), var(--brand-500));
+  border-radius: inherit;
+  display: block;
+  height: 100%;
+  width: 42%;
 }
 
 .spin {
   animation: auth-spin .9s linear infinite;
 }
 
+@keyframes loading-route-move {
+  0%, 100% { transform: translateX(0); }
+  50% { transform: translateX(146px); }
+}
+
+@keyframes loading-progress-move {
+  0% { transform: translateX(-110%); }
+  50% { transform: translateX(90%); }
+  100% { transform: translateX(240%); }
+}
+
 @keyframes auth-spin {
   to { transform: rotate(360deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-route-traveler,
+  .loading-progress span,
+  .spin {
+    animation: none;
+  }
+
+  .loading-route-traveler {
+    left: calc(50% - 17px);
+  }
+
+  .loading-progress span {
+    margin-left: 29%;
+    transform: none;
+  }
 }
 
 .picker-page {
