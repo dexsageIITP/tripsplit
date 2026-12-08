@@ -610,24 +610,7 @@
 .loading-message {
   color: #858298;
   font-size: 12px;
-  margin: 8px 0 19px;
-}
-
-.loading-progress {
-  background: #eeedf4;
-  border-radius: 99px;
-  height: 4px;
-  overflow: hidden;
-  width: 174px;
-}
-
-.loading-progress span {
-  animation: loading-progress-move 1.8s ease-in-out infinite;
-  background: linear-gradient(90deg, var(--accent-500), var(--brand-500));
-  border-radius: inherit;
-  display: block;
-  height: 100%;
-  width: 42%;
+  margin: 8px 0 0;
 }
 
 .spin {
@@ -639,30 +622,18 @@
   50% { transform: translateX(146px); }
 }
 
-@keyframes loading-progress-move {
-  0% { transform: translateX(-110%); }
-  50% { transform: translateX(90%); }
-  100% { transform: translateX(240%); }
-}
-
 @keyframes auth-spin {
   to { transform: rotate(360deg); }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .loading-route-traveler,
-  .loading-progress span,
   .spin {
     animation: none;
   }
 
   .loading-route-traveler {
     left: calc(50% - 17px);
-  }
-
-  .loading-progress span {
-    margin-left: 29%;
-    transform: none;
   }
 }
 

@@ -109,7 +109,6 @@ function LoadingScreen() {
         <span className="loading-step">ONE MOMENT</span>
         <h1>Getting Things Ready<span className="title-period">.</span></h1>
         <p className="loading-message">Connecting your travel space.</p>
-        <div aria-hidden="true" className="loading-progress"><span /></div>
       </section>
     </div>
   )
