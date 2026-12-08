@@ -45,6 +45,31 @@ interface MyJoinRequest extends JoinRequestRow {
   tripName: string
 }
 
+async function loadTripPickerData(userId: string) {
+  if (!supabase) throw new Error('Supabase is not configured.')
+  const [tripRows, requestRows] = await Promise.all([
+    loadMyTrips(userId),
+    supabase.from('trip_join_requests').select('*').eq('user_id', userId).order('requested_at', { ascending: false }),
+  ])
+  if (requestRows.error) throw requestRows.error
+
+  const pendingRequests = requestRows.data ?? []
+  const requestTripIds = [...new Set(pendingRequests.map((request) => request.trip_id))]
+  const requestTrips = requestTripIds.length
+    ? await supabase.from('trips').select('id, name').in('id', requestTripIds)
+    : { data: [], error: null }
+  if (requestTrips.error) throw requestTrips.error
+
+  const tripNames = new Map((requestTrips.data ?? []).map((trip) => [trip.id, trip.name]))
+  return {
+    tripRows,
+    requests: pendingRequests.map((request) => ({
+      ...request,
+      tripName: tripNames.get(request.trip_id) ?? 'Trip',
+    })),
+  }
+}
+
 function messageFrom(error: unknown) {
   return error instanceof Error ? error.message : 'Something went wrong. Please try again.'
 }
@@ -318,21 +343,10 @@ function SignedInApp({ session }: { session: Session }) {
   const refreshTrips = useCallback(async () => {
     if (!supabase) return
     try {
-      const [tripRows, requestRows] = await Promise.all([
-        loadMyTrips(user.id),
-        supabase.from('trip_join_requests').select('*').eq('user_id', user.id).order('requested_at', { ascending: false }),
-      ])
-      if (requestRows.error) throw requestRows.error
-      const pendingRequests = requestRows.data ?? []
-      const requestTripIds = [...new Set(pendingRequests.map((request) => request.trip_id))]
-      const requestTrips = requestTripIds.length
-        ? await supabase.from('trips').select('id, name').in('id', requestTripIds)
-        : { data: [], error: null }
-      if (requestTrips.error) throw requestTrips.error
-      const tripNames = new Map((requestTrips.data ?? []).map((trip) => [trip.id, trip.name]))
+      const { tripRows, requests: nextRequests } = await loadTripPickerData(user.id)
       if (tripRows.length > 0) prefetchApp()
       setTrips(tripRows)
-      setRequests(pendingRequests.map((request) => ({ ...request, tripName: tripNames.get(request.trip_id) ?? 'Trip' })))
+      setRequests(nextRequests)
       if (selectedTripId && !tripRows.some((trip) => trip.id === selectedTripId)) {
         workspaceRequestId.current += 1
         setSelectedTripId('')
@@ -368,8 +382,25 @@ function SignedInApp({ session }: { session: Session }) {
   }, [selectedTripId])
 
   useEffect(() => {
-    void refreshTrips()
-  }, [refreshTrips])
+    let active = true
+    void loadTripPickerData(user.id).then(({ tripRows, requests: nextRequests }) => {
+      if (!active) return
+      if (tripRows.length > 0) prefetchApp()
+      setTrips(tripRows)
+      setRequests(nextRequests)
+      if (selectedTripId && !tripRows.some((trip) => trip.id === selectedTripId)) {
+        workspaceRequestId.current += 1
+        setSelectedTripId('')
+        setWorkspace(null)
+      }
+      setError('')
+    }).catch((caught: unknown) => {
+      if (active) setError(messageFrom(caught))
+    }).finally(() => {
+      if (active) setLoading(false)
+    })
+    return () => { active = false }
+  }, [selectedTripId, user.id])
 
   useEffect(() => {
     if (!supabase || !selectedTripId) return

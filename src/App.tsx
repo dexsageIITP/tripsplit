@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState, type FormEvent } from 'react'
+import { lazy, Suspense, useMemo, useState, type FormEvent } from 'react'
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -101,6 +101,13 @@ function shortDate(date: string) {
   return shortDateFormatter.format(
     new Date(Number(date.slice(0, 4)), Number(month) - 1, Number(day), 12),
   )
+}
+
+function usePropSyncedState<Value>(source: Value) {
+  const [draft, setDraft] = useState(() => ({ source, value: source }))
+  const value = Object.is(draft.source, source) ? draft.value : source
+  const update = (next: Value) => setDraft({ source, value: next })
+  return [value, update] as const
 }
 
 function signedMoney(value: number, currency: string) {
@@ -808,23 +815,14 @@ function TripSettingsForm({
   trip: TripWorkspace['trip']
   onSave: TripDashboardProps['onUpdateTripSettings']
 }) {
-  const [name, setName] = useState(trip.name)
-  const [origin, setOrigin] = useState(trip.origin)
-  const [destination, setDestination] = useState(trip.destination)
-  const [startsOn, setStartsOn] = useState(trip.starts_on)
-  const [endsOn, setEndsOn] = useState(trip.ends_on)
-  const [currency, setCurrency] = useState(trip.currency)
+  const [name, setName] = usePropSyncedState(trip.name)
+  const [origin, setOrigin] = usePropSyncedState(trip.origin)
+  const [destination, setDestination] = usePropSyncedState(trip.destination)
+  const [startsOn, setStartsOn] = usePropSyncedState(trip.starts_on)
+  const [endsOn, setEndsOn] = usePropSyncedState(trip.ends_on)
+  const [currency, setCurrency] = usePropSyncedState(trip.currency)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-
-  useEffect(() => {
-    setName(trip.name)
-    setOrigin(trip.origin)
-    setDestination(trip.destination)
-    setStartsOn(trip.starts_on)
-    setEndsOn(trip.ends_on)
-    setCurrency(trip.currency)
-  }, [trip.currency, trip.destination, trip.ends_on, trip.name, trip.origin, trip.starts_on])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -896,7 +894,7 @@ function StopEditor({
   }) => Promise<void>
   onCancel: () => void
 }) {
-  const [beforeStopId, setBeforeStopId] = useState(defaultBeforeStopId)
+  const [beforeStopId, setBeforeStopId] = usePropSyncedState(defaultBeforeStopId)
   const [city, setCity] = useState(initialStop?.city ?? '')
   const [detail, setDetail] = useState(initialStop?.detail ?? '')
   const [arrivalAt, setArrivalAt] = useState(dateTimeForInput(initialStop?.arrivalAt ?? null))
@@ -910,8 +908,6 @@ function StopEditor({
   const selectedPosition = validCoordinatePair(latitude, longitude)
   const isOrigin = initialStop?.kind === 'origin'
   const prefix = initialStop ? `stop-${initialStop.id}` : 'new-stop'
-
-  useEffect(() => setBeforeStopId(defaultBeforeStopId), [defaultBeforeStopId])
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -1482,11 +1478,9 @@ function MemberActivityEditor({
   tripEndsOn: string
   onSave: (activeUntil: string | null) => Promise<void>
 }) {
-  const [activeUntil, setActiveUntil] = useState(member.activeUntil ?? '')
+  const [activeUntil, setActiveUntil] = usePropSyncedState(member.activeUntil ?? '')
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
-  useEffect(() => setActiveUntil(member.activeUntil ?? ''), [member.activeUntil])
-
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setSaving(true)
