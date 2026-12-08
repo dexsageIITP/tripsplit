@@ -363,10 +363,10 @@ function App({
   }
 
   const pageHeading = {
-    expenses: 'Trip expenses',
-    route: 'Your route',
-    balances: 'Settle up',
-    people: 'Your travel crew',
+    expenses: 'Trip Expenses',
+    route: 'Your Route',
+    balances: 'Settle Up',
+    people: 'Your Travel Crew',
   }[activeTab]
   const currentUser = members.find((member) => member.id === user.id)
   const nextStop = stops[1] ?? stops[0]
@@ -407,7 +407,7 @@ function App({
         <div className="sidebar-bottom">
           <div className="invite-card">
             <div className="invite-icon"><UsersRound size={17} /></div>
-            <strong>Good trips are shared</strong>
+            <strong>Good Trips Are Shared</strong>
             <p>Bring your crew together and keep every rupee in sync.</p>
             <button type="button" onClick={() => setActiveTab('people')}>View your crew <ArrowUpRight size={14} /></button>
           </div>
@@ -420,7 +420,7 @@ function App({
 
       <main className="main-panel">
         <header className="topbar">
-          <div className="breadcrumb"><button className="breadcrumb-link" onClick={onChangeTrip} type="button">My trips</button><span className="crumb-slash">/</span><strong>{workspace.trip.name}</strong></div>
+          <div className="breadcrumb"><button className="breadcrumb-link" onClick={onChangeTrip} type="button">My Trips</button><span className="crumb-slash">/</span><strong>{workspace.trip.name}</strong></div>
           <div className="top-actions">
             {demoMode
               ? <span className="demo-status">Public demo · sample data</span>
@@ -455,7 +455,7 @@ function App({
               <section className="demo-announcement" aria-label="Demonstration mode information">
                 <div>
                   <span className="demo-badge">DEMO · SAMPLE DATA</span>
-                  <strong>Rajasthan sample trip · Day 1–6</strong>
+                  <strong>Rajasthan Sample Trip · Day 1–6</strong>
                   <p>Sample profile: {user.email}. Trip edits are disabled; payment controls only simulate actions in this browser.</p>
                 </div>
                 <button className="primary-button" onClick={onShowDemoSummary} type="button">View Day 6 summary <ArrowUpRight size={14} /></button>
@@ -543,7 +543,7 @@ function App({
             <section className="primary-content">
               <div className="section-heading">
                 <div>
-                  <h2>{activeTab === 'expenses' ? 'Recent expenses' : pageHeading}</h2>
+                  <h2>{activeTab === 'expenses' ? 'Recent Expenses' : pageHeading}</h2>
                   <p>{activeTab === 'expenses' ? 'Every shared moment, accounted for.' : sectionDescription(activeTab)}</p>
                 </div>
               </div>
@@ -607,7 +607,7 @@ function App({
             <aside className="right-rail">
               <section className="rail-card">
                 <div className="rail-heading">
-                  <div><h3>Next up</h3><span className="rail-overline">ON THE ITINERARY</span></div>
+                  <div><h3>Next Up</h3><span className="rail-overline">ON THE ITINERARY</span></div>
                   <button className="round-arrow" type="button" aria-label="View route" onClick={() => setActiveTab('route')}><ArrowUpRight size={16} /></button>
                 </div>
                 <div className="next-stop">
@@ -621,7 +621,7 @@ function App({
 
               <section className="rail-card settle-card">
                 <div className="rail-heading">
-                  <div><h3>Settle simply</h3><span className="rail-overline">FEWER TRANSFERS, LESS FUSS</span></div>
+                  <div><h3>Settle Simply</h3><span className="rail-overline">FEWER TRANSFERS, LESS FUSS</span></div>
                   <span className="settle-icon"><WalletCards size={17} /></span>
                 </div>
                 {transfers.length === 0 ? (
@@ -663,7 +663,7 @@ function App({
         }}>
           <section className="expense-modal" role="dialog" aria-modal="true" aria-labelledby="expense-title">
             <div className="modal-header">
-              <div><span className="modal-overline">ADD TO THE TRIP</span><h2 id="expense-title">New expense</h2></div>
+              <div><span className="modal-overline">ADD TO THE TRIP</span><h2 id="expense-title">New Expense</h2></div>
               <button className="icon-button close-modal" onClick={() => setExpenseOpen(false)} type="button" aria-label="Close"><X size={19} /></button>
             </div>
             <form onSubmit={addExpense}>
@@ -830,7 +830,7 @@ function TripSettingsForm({
 
   return (
     <details className="trip-settings-card">
-      <summary>Trip details and base currency</summary>
+      <summary>Trip Details and Base Currency</summary>
       <form onSubmit={(event) => void submit(event)}>
         <label className="field-label" htmlFor="trip-setting-name">Trip name</label>
         <input className="text-input" id="trip-setting-name" maxLength={80} minLength={2} onChange={(event) => setName(event.target.value)} required value={name} />
@@ -937,7 +937,7 @@ function StopEditor({
 
   return (
     <form className="add-stop-form" onSubmit={(event) => void submit(event)}>
-      <h3>{initialStop ? `Edit ${initialStop.city}` : 'Add a route stop'}</h3>
+      <h3>{initialStop ? `Edit ${initialStop.city}` : 'Add a Route Stop'}</h3>
       {!initialStop && (
         <div>
           <label className="field-label" htmlFor={`${prefix}-before`}>Insert before</label>
@@ -960,7 +960,7 @@ function StopEditor({
       <label className="field-label" htmlFor={`${prefix}-notes`}>Notes</label>
       <textarea className="text-input" id={`${prefix}-notes`} maxLength={1000} onChange={(event) => setDetail(event.target.value)} placeholder="Add useful details about this stop" rows={3} value={detail} />
       <div className="stop-location-picker">
-        <div className="stop-location-heading"><span>Select a location <small>(optional)</small></span><p>Click or tap the map to set coordinates.</p></div>
+        <div className="stop-location-heading"><span>Select a Location <small>(Optional)</small></span><p>Click or tap the map to set coordinates.</p></div>
         <Suspense fallback={<div className="stop-location-map-loading" role="status">Loading location map…</div>}>
           <StopLocationMap
             center={selectedPosition ?? positions[0] ?? defaultMapCenter}
@@ -1052,8 +1052,8 @@ function RoutePanel({
       {positions.length > 0 && (
         <section className="route-map-card" aria-label="Trip route map">
           <div className="route-map-heading">
-            <div><h3>Follow the route</h3><p>{trip.origin || stops[0]?.city} to {trip.destination || stops.at(-1)?.city} · {stops.length} route points</p></div>
-            <span><MapPin size={14} /> Trip map</span>
+            <div><h3>Follow the Route</h3><p>{trip.origin || stops[0]?.city} to {trip.destination || stops.at(-1)?.city} · {stops.length} route points</p></div>
+            <span><MapPin size={14} /> Trip Map</span>
           </div>
           <Suspense fallback={<div className="route-map-loading" role="status">Loading route map…</div>}>
             <RouteMap defaultCenter={defaultMapCenter} positions={positions} stops={stops} />
@@ -1165,11 +1165,11 @@ function TripSummary({
   return (
     <section className="trip-summary" aria-labelledby="trip-summary-title">
       <header className="trip-summary-heading">
-        <div><span className="eyebrow">TRIP CLOSED · FINAL REPORT</span><h2 id="trip-summary-title">Trip spending analysis</h2><p>Paid amounts, actual shares, and a minimized settlement plan.</p></div>
+        <div><span className="eyebrow">TRIP CLOSED · FINAL REPORT</span><h2 id="trip-summary-title">Trip Spending Analysis</h2><p>Paid amounts, actual shares, and a minimized settlement plan.</p></div>
         <div className="trip-summary-total"><span>Total trip cost</span><strong>{formatMoney(summary.totalSpent, currency)}</strong></div>
       </header>
       <section className="summary-person-table" aria-label="Per-person trip costs">
-        <div className="summary-table-heading"><strong>Per-person spend</strong><span>Paid vs. consumed</span></div>
+        <div className="summary-table-heading"><strong>Per-Person Spend</strong><span>Paid vs. Consumed</span></div>
         {members.map((member) => (
           <div className="summary-person-row" key={member.id}>
             <span className={`avatar ${member.color}`}>{member.initials}</span>
@@ -1182,7 +1182,7 @@ function TripSummary({
       </section>
       <div className="trip-summary-charts">
         <section className="summary-chart-card">
-          <h3>Spend by category</h3>
+          <h3>Spend by Category</h3>
           <div className="summary-category-list" role="img" aria-label="Category spending breakdown">
             {summary.categories.map(({ category, totalMinor }) => (
               <div className="summary-category-row" key={category}>
@@ -1194,7 +1194,7 @@ function TripSummary({
           </div>
         </section>
         <section className="summary-chart-card">
-          <h3>Spend by day</h3>
+          <h3>Spend by Day</h3>
           <div className="summary-day-chart" role="img" aria-label="Day-wise spending trend">
             {summary.dayTotals.map(({ label, totalMinor }) => (
               <div className="summary-day-column" key={label}>
@@ -1208,7 +1208,7 @@ function TripSummary({
         </section>
       </div>
       <section className="summary-settlement">
-        <div><h3>Minimized settlement</h3><p>{transfers.length} {transfers.length === 1 ? 'transfer' : 'transfers'} settle the outstanding balances.</p></div>
+        <div><h3>Minimized Settlement</h3><p>{transfers.length} {transfers.length === 1 ? 'transfer' : 'transfers'} settle the outstanding balances.</p></div>
         {transfers.length === 0
           ? <p className="empty-settlement">Everyone is settled up.</p>
           : transfers.map((transfer) => (
@@ -1296,7 +1296,7 @@ function BalancePanel({
         )
       })}
       <div className="settlement-plan">
-        <div className="plan-title"><span><Check size={15} /></span><strong>Suggested settlement</strong><small>{transfers.length} {transfers.length === 1 ? 'transfer' : 'transfers'}</small></div>
+        <div className="plan-title"><span><Check size={15} /></span><strong>Suggested Settlement</strong><small>{transfers.length} {transfers.length === 1 ? 'transfer' : 'transfers'}</small></div>
         {transfers.length === 0 ? <p className="empty-settlement">Everyone is square. Nice work, crew.</p> : transfers.map((transfer) => {
           const from = members.find((member) => member.id === transfer.from)
           const to = members.find((member) => member.id === transfer.to)
@@ -1411,7 +1411,7 @@ function BalancePanel({
       {paymentError && <p className="form-error payment-error" role="alert">{paymentError}</p>}
       {payments.length > 0 && (
         <section className="payment-history" aria-label="Payment activity">
-          <h3>Payment activity</h3>
+          <h3>Payment Activity</h3>
           {payments.map((payment) => {
             const payer = members.find((member) => member.id === payment.payer_user_id)
             const payee = members.find((member) => member.id === payment.payee_user_id)
@@ -1457,7 +1457,7 @@ function BalancePanel({
           })}
         </section>
       )}
-      {canCloseTrip && <section className="trip-close-card"><div><strong>Ready to wrap up?</strong><p>Close the trip to generate the final per-person report and spending charts.</p></div><button className="primary-button" disabled={busyPaymentId === 'close-trip'} onClick={() => void closeTrip()} type="button">{busyPaymentId === 'close-trip' ? 'Closing…' : 'Close trip and view report'}</button></section>}
+      {canCloseTrip && <section className="trip-close-card"><div><strong>Ready to Wrap Up?</strong><p>Close the trip to generate the final per-person report and spending charts.</p></div><button className="primary-button" disabled={busyPaymentId === 'close-trip'} onClick={() => void closeTrip()} type="button">{busyPaymentId === 'close-trip' ? 'Closing…' : 'Close trip and view report'}</button></section>}
     </div>
   )
 }
@@ -1573,7 +1573,7 @@ function PeoplePanel({
     <div className="people-list">
       {readOnly ? (
         <section className="demo-readonly-info">
-          <strong>Sample members and join dates</strong>
+          <strong>Sample Members and Join Dates</strong>
           <p>This demonstration profile has no active invite code or payment account.</p>
         </section>
       ) : (
@@ -1630,7 +1630,7 @@ function PeoplePanel({
       ))}
       {isAdmin && requests.length > 0 && (
         <section className="join-requests">
-          <div className="join-requests-heading"><strong>Join requests</strong><span>{requests.length} pending</span></div>
+          <div className="join-requests-heading"><strong>Join Requests</strong><span>{requests.length} pending</span></div>
           {requests.map((request) => (
             <article className="join-request-row" key={request.id}>
               <div><strong>{request.name}</strong><span>Requested {shortDate(request.requested_at.slice(0, 10))}</span></div>

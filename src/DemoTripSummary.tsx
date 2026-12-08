@@ -30,7 +30,7 @@ export default function DemoTripSummary({
       <main className="demo-summary-content">
         <div className="demo-summary-heading">
           <div className="eyebrow">DAY 6 · TRIP WRAP-UP</div>
-          <h1>{demoWorkspace.trip.name} summary<span className="title-period">.</span></h1>
+          <h1>{demoWorkspace.trip.name} Summary<span className="title-period">.</span></h1>
           <p>Demo profile: {demoProfile.name} ({demoProfile.email}) · Dec 1–6, 2026</p>
         </div>
 
@@ -55,7 +55,7 @@ export default function DemoTripSummary({
         <div className="demo-summary-grid">
           <section className="demo-summary-card">
             <div className="demo-summary-card-heading">
-              <div><h2>Spend by person</h2><p>Each traveler’s eligible share of expenses</p></div>
+              <div><h2>Spend by Person</h2><p>Each traveler’s eligible share of expenses</p></div>
             </div>
             <div className="demo-person-spend-list">
               {demoWorkspace.members.map((member) => {
@@ -73,7 +73,7 @@ export default function DemoTripSummary({
 
           <section className="demo-summary-card">
             <div className="demo-summary-card-heading">
-              <div><h2>Spend by category</h2><p>Sample expenses grouped by type</p></div>
+              <div><h2>Spend by Category</h2><p>Sample expenses grouped by type</p></div>
             </div>
             <div className="demo-category-chart">
               {summary.categoryTotals.map(({ category, totalMinor }) => (
@@ -87,7 +87,7 @@ export default function DemoTripSummary({
 
           <section className="demo-summary-card demo-day-card">
             <div className="demo-summary-card-heading">
-              <div><h2>Spend by day</h2><p>Days without recorded expenses remain at zero</p></div>
+              <div><h2>Spend by Day</h2><p>Days without recorded expenses remain at zero</p></div>
             </div>
             <div className="demo-day-chart" role="img" aria-label="Daily spending chart from Day 1 to Day 6">
               {summary.dayTotals.map(({ day, totalMinor }) => (
@@ -102,7 +102,7 @@ export default function DemoTripSummary({
 
           <section className="demo-summary-card">
             <div className="demo-summary-card-heading">
-              <div><h2>Minimized settlement</h2><p>Transfers calculated from net balances</p></div>
+              <div><h2>Minimized Settlement</h2><p>Transfers calculated from net balances</p></div>
             </div>
             <div className="demo-summary-transfers">
               {summary.transfers.map((transfer) => {
@@ -123,7 +123,7 @@ export default function DemoTripSummary({
         </div>
 
         <section className="demo-summary-explanation">
-          <strong>Why Neha’s share is lower</strong>
+          <strong>Why Neha’s Share Is Lower</strong>
           <p>The Jaipur hotel and Day 2 dinner happened before Neha joined on Day 4, so she is not included in either split. She shares the Day 4 scooter rental with all four travelers.</p>
         </section>
       </main>

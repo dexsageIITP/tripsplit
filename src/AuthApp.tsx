@@ -129,7 +129,7 @@ function SetupRequired({ onBack }: { onBack: () => void }) {
         <Brand />
         <button className="auth-back" onClick={onBack} type="button">← Back to options</button>
         <div className="auth-eyebrow"><LockKeyhole size={14} /> PRIVATE TRIPS, TOGETHER</div>
-        <h1>Connect your Supabase project</h1>
+        <h1>Connect Your Supabase Project</h1>
         <p className="setup-copy">Copy <strong>.env.example</strong> to <strong>.env.local</strong>, add your Supabase project values, and restart the dev server to enable accounts and shared trips.</p>
         <pre><code>{'VITE_SUPABASE_URL=https://your-project.supabase.co\nVITE_SUPABASE_ANON_KEY=your-public-anon-key'}</code></pre>
         <p className="setup-note">Run the SQL migration in <strong>supabase/migrations</strong> in your Supabase SQL Editor. Never put a service-role key in the website.</p>
@@ -153,13 +153,13 @@ function HomeScreen({ onDemo, onPrefetchDemo, onUsage }: { onDemo: () => void; o
       <section className="home-card">
         <Brand />
         <div className="auth-eyebrow"><Compass size={14} /> YOUR ADVENTURE, AT A GLANCE</div>
-        <h1>Travel together.<br />Settle simply.</h1>
+        <h1>Travel Together.<br />Settle Simply.</h1>
         <p className="home-subtitle">Choose how you’d like to explore TripSplit.</p>
         <div className="mode-choice-grid">
           <button className="mode-choice demo-choice" onClick={onDemo} onFocus={onPrefetchDemo} onPointerEnter={onPrefetchDemo} type="button">
             <span className="mode-choice-icon"><Compass size={21} /></span>
             <span className="mode-choice-copy">
-              <strong>Demonstration mode</strong>
+              <strong>Demonstration Mode</strong>
               <small>Explore a sample Rajasthan trip and Day 6 summary. No account needed; sample edits are disabled and payment actions are simulated.</small>
             </span>
             <ArrowUpRight size={18} />
@@ -167,7 +167,7 @@ function HomeScreen({ onDemo, onPrefetchDemo, onUsage }: { onDemo: () => void; o
           <button className="mode-choice usage-choice" onClick={onUsage} type="button">
             <span className="mode-choice-icon"><UsersRound size={21} /></span>
             <span className="mode-choice-copy">
-              <strong>Usage mode</strong>
+              <strong>Usage Mode</strong>
               <small>Sign in or create an account to manage your own trips and expenses.</small>
             </span>
             <ArrowUpRight size={18} />
@@ -241,7 +241,7 @@ function AuthScreen({ onBack }: { onBack: () => void }) {
         <Brand />
         <button className="auth-back" onClick={onBack} type="button">← Back to options</button>
         <div className="auth-eyebrow"><Compass size={14} /> YOUR ADVENTURE, AT A GLANCE</div>
-        <h1>{mode === 'login' ? 'Welcome back.' : 'Make room for more.'}</h1>
+        <h1>{mode === 'login' ? 'Welcome Back.' : 'Make Room for More.'}</h1>
         <p className="auth-subtitle">{mode === 'login' ? 'Sign in to pick up where your crew left off.' : 'Create an account to start sharing trips.'}</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button
@@ -536,7 +536,7 @@ function SignedInApp({ session }: { session: Session }) {
       <div className="auth-page">
         <section className="setup-card">
           <Brand />
-          <h1>Could not load this trip</h1>
+          <h1>Could Not Load This Trip</h1>
           <p className="setup-copy">{error}</p>
           <div className="trip-error-actions">
             <button className="primary-button" onClick={() => void refreshWorkspace()} type="button">Try again</button>
@@ -652,7 +652,7 @@ function TripPicker({
       </header>
       <main className="picker-content">
         <div className="auth-eyebrow"><Compass size={14} /> TRAVEL TOGETHER, SETTLE SIMPLY</div>
-        <h1>Your trips<span className="title-period">.</span></h1>
+        <h1>Your Trips<span className="title-period">.</span></h1>
         <p className="auth-subtitle">Create a trip or join a crew with their group code.</p>
         {error && <p className="form-error picker-message" role="alert">{error}<button onClick={onRefresh} type="button">Retry</button></p>}
         {notice && <p className="auth-notice picker-message" role="status">{notice}</p>}
@@ -687,7 +687,7 @@ function TripPicker({
         )}
         {requests.length > 0 && (
           <section className="my-requests">
-            <h2>Join requests</h2>
+            <h2>Join Requests</h2>
             {requests.map((request) => <div className="my-request-row" key={request.id}><span>{request.tripName}</span><strong className={`request-status ${request.status}`}>{request.status}</strong></div>)}
           </section>
         )}
@@ -697,7 +697,7 @@ function TripPicker({
             void runAction(async () => onCreateTrip(name, origin, destination, startsOn, endsOn, currency))
           }}>
             <div className="picker-card-icon"><Plus size={18} /></div>
-            <h2>Create a trip</h2>
+            <h2>Create a Trip</h2>
             <p>You’ll be the admin and can approve people joining with your group code.</p>
             <label className="auth-field"><span>Trip name</span><input maxLength={80} minLength={2} onChange={(event) => setName(event.target.value)} placeholder="e.g. Rajasthan trip" required value={name} /></label>
             <div className="form-two-col">
@@ -719,7 +719,7 @@ function TripPicker({
             void runAction(async () => onJoin(code.trim()))
           }}>
             <div className="picker-card-icon join"><UsersRound size={18} /></div>
-            <h2>Join a trip</h2>
+            <h2>Join a Trip</h2>
             <p>Enter the group code shared by a trip member. An admin must approve your request.</p>
             <label className="auth-field"><span>Group code</span><input autoCapitalize="characters" maxLength={10} minLength={6} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="e.g. 4F8A21C0DD" required value={code} /></label>
             <button className="picker-submit" disabled={busy} type="submit">

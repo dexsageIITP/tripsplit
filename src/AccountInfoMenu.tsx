@@ -14,7 +14,7 @@ export default function AccountInfoMenu({ name, email, upiId, role }: AccountInf
         <UserRound size={17} />
       </summary>
       <div className="account-info-popover">
-        <strong>Account information</strong>
+        <strong>Account Information</strong>
         <dl>
           <dt>Name</dt><dd>{name}</dd>
           <dt>Email</dt><dd>{email || 'Not provided'}</dd>
