@@ -3018,6 +3018,32 @@ h1 {
   }
 }
 
+@media (max-width: 360px) {
+  .topbar {
+    padding: 0 11px;
+  }
+
+  .breadcrumb {
+    gap: 0;
+  }
+
+  .crumb-slash,
+  .breadcrumb strong {
+    display: none;
+  }
+
+  .top-actions {
+    gap: 5px;
+  }
+
+  .demo-top-action {
+    font-size: 9px;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0 8px;
+  }
+}
+
 @media (max-width: 520px) {
   .form-two-col {
     grid-template-columns: minmax(0, 1fr);

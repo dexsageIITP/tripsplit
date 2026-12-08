@@ -132,6 +132,13 @@
   }
 }
 
+@media (max-width: 390px) {
+  .account-info-popover {
+    right: 10px;
+    width: calc(100vw - 20px);
+  }
+}
+
 .auth-brand {
   margin: 0 0 34px -10px;
   padding: 0;
@@ -563,6 +570,7 @@
 }
 
 .picker-grid {
+  align-items: start;
   display: grid;
   gap: 18px;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -846,6 +854,12 @@
   .github-repo-link {
     bottom: calc(70px + env(safe-area-inset-bottom));
     right: 12px;
+  }
+}
+
+@media (max-width: 520px) {
+  .picker-card .form-two-col {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
