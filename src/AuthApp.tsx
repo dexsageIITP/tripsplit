@@ -707,7 +707,7 @@ function TripPicker({
             <h2>Join a trip</h2>
             <p>Enter the group code shared by a trip member. An admin must approve your request.</p>
             <label className="auth-field"><span>Group code</span><input autoCapitalize="characters" maxLength={10} minLength={6} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="e.g. 4F8A21C0DD" required value={code} /></label>
-            <button className="picker-submit join-submit" disabled={busy} type="submit">
+            <button className="picker-submit" disabled={busy} type="submit">
               <span className="picker-submit-label"><UsersRound size={16} /><span>{busy ? 'Sending…' : 'Request to join'}</span></span>
               <ArrowUpRight className="picker-submit-arrow" size={16} />
             </button>

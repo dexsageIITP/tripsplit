@@ -674,16 +674,6 @@
   transform: translateX(2px);
 }
 
-.picker-submit.join-submit {
-  background: var(--brand-700);
-  box-shadow: 0 4px 10px rgb(45 31 168 / 17%);
-}
-
-.picker-submit.join-submit:hover:not(:disabled) {
-  background: #251b8d;
-  box-shadow: 0 7px 15px rgb(45 31 168 / 23%);
-}
-
 .signout-button {
   align-items: center;
   background: transparent;
@@ -717,10 +707,6 @@
 .picker-submit:disabled {
   box-shadow: none;
   transform: none;
-}
-
-.picker-submit.join-submit:disabled {
-  opacity: .7;
 }
 
 .signout-button:focus-visible {
