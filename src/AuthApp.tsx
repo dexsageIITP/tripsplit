@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { ArrowUpRight, Compass, LoaderCircle, LockKeyhole, LogOut, Mail, Plus, Trash2, UsersRound, WalletCards } from 'lucide-react'
 import AccountInfoMenu from './AccountInfoMenu'
@@ -80,38 +80,15 @@ export default function AuthApp() {
     }
   }, [])
 
-  if (loading) return <WithGitHubLink><LoadingScreen /></WithGitHubLink>
-  if (session) return <WithGitHubLink><SignedInApp key={session.user.id} session={session} /></WithGitHubLink>
-  if (entryMode === 'demo') return <WithGitHubLink><Suspense fallback={<LoadingScreen />}><DemoExperience onExit={() => setEntryMode('home')} /></Suspense></WithGitHubLink>
+  if (loading) return <LoadingScreen />
+  if (session) return <SignedInApp key={session.user.id} session={session} />
+  if (entryMode === 'demo') return <Suspense fallback={<LoadingScreen />}><DemoExperience onExit={() => setEntryMode('home')} /></Suspense>
   if (entryMode === 'usage') {
-    if (startupError) return <WithGitHubLink><StatusScreen title="Could not start TripSplit" message={startupError} onBack={() => setEntryMode('home')} /></WithGitHubLink>
-    if (!isSupabaseConfigured || !supabase) return <WithGitHubLink><SetupRequired onBack={() => setEntryMode('home')} /></WithGitHubLink>
-    return <WithGitHubLink><AuthScreen onBack={() => setEntryMode('home')} /></WithGitHubLink>
+    if (startupError) return <StatusScreen title="Could Not Start TripSplit" message={startupError} onBack={() => setEntryMode('home')} />
+    if (!isSupabaseConfigured || !supabase) return <SetupRequired onBack={() => setEntryMode('home')} />
+    return <AuthScreen onBack={() => setEntryMode('home')} />
   }
-  return <WithGitHubLink><HomeScreen onDemo={() => setEntryMode('demo')} onPrefetchDemo={() => { void loadDemoExperience().catch(() => undefined) }} onUsage={() => setEntryMode('usage')} /></WithGitHubLink>
-}
-
-function WithGitHubLink({ children }: { children: ReactNode }) {
-  return (
-    <>
-      {children}
-      <a
-        aria-label="Open TripSplit repository on GitHub"
-        className="github-repo-link"
-        href="https://github.com/dexsageIITP/tripsplit"
-        rel="noopener noreferrer"
-        target="_blank"
-        title="Open TripSplit repository on GitHub"
-      >
-        <svg aria-hidden="true" focusable="false" height="20" viewBox="0 0 24 24" width="20">
-          <path
-            d="M12 .5C5.65.5.5 5.65.5 12c0 5.1 3.3 9.43 7.87 10.96.58.11.79-.25.79-.56v-2.08c-3.22.7-3.9-1.37-3.9-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.26.73-1.55-2.57-.29-5.27-1.29-5.27-5.73 0-1.27.45-2.31 1.19-3.13-.12-.29-.52-1.48.11-3.08 0 0 .97-.31 3.17 1.19a11 11 0 0 1 5.78 0c2.2-1.5 3.17-1.19 3.17-1.19.63 1.6.23 2.79.11 3.08.74.82 1.19 1.86 1.19 3.13 0 4.45-2.71 5.44-5.29 5.72.42.37.79 1.09.79 2.2v3.25c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"
-            fill="currentColor"
-          />
-        </svg>
-      </a>
-    </>
-  )
+  return <HomeScreen onDemo={() => setEntryMode('demo')} onPrefetchDemo={() => { void loadDemoExperience().catch(() => undefined) }} onUsage={() => setEntryMode('usage')} />
 }
 
 function LoadingScreen() {
@@ -119,7 +96,7 @@ function LoadingScreen() {
 }
 
 function StatusScreen({ title, message, onBack }: { title: string; message: string; onBack: () => void }) {
-  return <div className="auth-page"><div className="setup-card"><Brand /><button className="auth-back" onClick={onBack} type="button">← Back to options</button><h1>{title}</h1><p className="setup-copy">{message}</p></div></div>
+  return <div className="auth-page"><div className="setup-card"><Brand /><button className="auth-back" onClick={onBack} type="button">← Back to Options</button><h1>{title}</h1><p className="setup-copy">{message}</p></div></div>
 }
 
 function SetupRequired({ onBack }: { onBack: () => void }) {
@@ -127,7 +104,7 @@ function SetupRequired({ onBack }: { onBack: () => void }) {
     <div className="auth-page">
       <section className="setup-card">
         <Brand />
-        <button className="auth-back" onClick={onBack} type="button">← Back to options</button>
+        <button className="auth-back" onClick={onBack} type="button">← Back to Options</button>
         <div className="auth-eyebrow"><LockKeyhole size={14} /> PRIVATE TRIPS, TOGETHER</div>
         <h1>Connect Your Supabase Project</h1>
         <p className="setup-copy">Copy <strong>.env.example</strong> to <strong>.env.local</strong>, add your Supabase project values, and restart the dev server to enable accounts and shared trips.</p>
@@ -147,9 +124,29 @@ function Brand() {
   )
 }
 
+function HomeFooter() {
+  return (
+    <footer className="home-footer">
+      <a
+        aria-label="Open TripSplit repository on GitHub"
+        className="home-github-link"
+        href="https://github.com/dexsageIITP/tripsplit"
+        rel="noopener noreferrer"
+        target="_blank"
+        title="Open TripSplit repository on GitHub"
+      >
+        <svg aria-hidden="true" focusable="false" height="17" viewBox="0 0 24 24" width="17">
+          <path d="M12 .5C5.65.5.5 5.65.5 12c0 5.1 3.3 9.43 7.87 10.96.58.11.79-.25.79-.56v-2.08c-3.22.7-3.9-1.37-3.9-1.37-.53-1.35-1.29-1.71-1.29-1.71-1.05-.72.08-.71.08-.71 1.16.08 1.77 1.19 1.77 1.19 1.03 1.76 2.7 1.25 3.36.96.1-.75.4-1.26.73-1.55-2.57-.29-5.27-1.29-5.27-5.73 0-1.27.45-2.31 1.19-3.13-.12-.29-.52-1.48.11-3.08 0 0 .97-.31 3.17 1.19a11 11 0 0 1 5.78 0c2.2-1.5 3.17-1.19 3.17-1.19.63 1.6.23 2.79.11 3.08.74.82 1.19 1.86 1.19 3.13 0 4.45-2.71 5.44-5.29 5.72.42.37.79 1.09.79 2.2v3.25c0 .31.21.67.8.56A11.51 11.51 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z" fill="currentColor" />
+        </svg>
+        <span>View on GitHub</span>
+      </a>
+    </footer>
+  )
+}
+
 function HomeScreen({ onDemo, onPrefetchDemo, onUsage }: { onDemo: () => void; onPrefetchDemo: () => void; onUsage: () => void }) {
   return (
-    <div className="auth-page">
+    <div className="auth-page home-page">
       <section className="home-card">
         <Brand />
         <div className="auth-eyebrow"><Compass size={14} /> YOUR ADVENTURE, AT A GLANCE</div>
@@ -174,6 +171,7 @@ function HomeScreen({ onDemo, onPrefetchDemo, onUsage }: { onDemo: () => void; o
           </button>
         </div>
       </section>
+      <HomeFooter />
     </div>
   )
 }
@@ -239,7 +237,7 @@ function AuthScreen({ onBack }: { onBack: () => void }) {
     <div className="auth-page">
       <section className="auth-card">
         <Brand />
-        <button className="auth-back" onClick={onBack} type="button">← Back to options</button>
+        <button className="auth-back" onClick={onBack} type="button">← Back to Options</button>
         <div className="auth-eyebrow"><Compass size={14} /> YOUR ADVENTURE, AT A GLANCE</div>
         <h1>{mode === 'login' ? 'Welcome Back.' : 'Make Room for More.'}</h1>
         <p className="auth-subtitle">{mode === 'login' ? 'Sign in to pick up where your crew left off.' : 'Create an account to start sharing trips.'}</p>
@@ -257,26 +255,26 @@ function AuthScreen({ onBack }: { onBack: () => void }) {
         <div className="auth-divider"><span>or use email</span></div>
         <form className="auth-form" onSubmit={(event) => void submit(event)}>
           {mode === 'signup' && (
-            <label className="auth-field"><span>Your name</span><input autoComplete="name" minLength={2} onChange={(event) => setName(event.target.value)} placeholder="e.g. Aman Verma" required value={name} /></label>
+            <label className="auth-field"><span>Your Name</span><input autoComplete="name" minLength={2} onChange={(event) => setName(event.target.value)} placeholder="e.g. Aman Verma" required value={name} /></label>
           )}
           {mode === 'signup' && (
             <>
-              <label className="auth-field"><span>UPI ID <small>(optional)</small></span><input autoCapitalize="none" autoComplete="off" maxLength={255} onChange={(event) => setUpiId(event.target.value)} placeholder="name@bank" spellCheck={false} value={upiId} /></label>
+              <label className="auth-field"><span>UPI ID <small>(Optional)</small></span><input autoCapitalize="none" autoComplete="off" maxLength={255} onChange={(event) => setUpiId(event.target.value)} placeholder="name@bank" spellCheck={false} value={upiId} /></label>
               <p className="auth-field-note">Shared with your trip members so they can pay you. Never enter your UPI PIN on this website.</p>
             </>
           )}
-          <label className="auth-field"><span>Email address</span><span className="auth-input-wrap"><Mail size={16} /><input autoComplete="email" onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required type="email" value={email} /></span></label>
-          <label className="auth-field"><span>Password</span><span className="auth-input-wrap"><LockKeyhole size={16} /><input autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} onChange={(event) => setPassword(event.target.value)} placeholder="At least 8 characters" required type="password" value={password} /></span></label>
+          <label className="auth-field"><span>Email Address</span><span className="auth-input-wrap"><Mail size={16} /><input autoComplete="email" onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" required type="email" value={email} /></span></label>
+          <label className="auth-field"><span>Password</span><span className="auth-input-wrap"><LockKeyhole size={16} /><input autoComplete={mode === 'login' ? 'current-password' : 'new-password'} minLength={8} onChange={(event) => setPassword(event.target.value)} placeholder="At Least 8 Characters" required type="password" value={password} /></span></label>
           {notice && <p className="auth-notice" role="status">{notice}</p>}
           <button className="auth-submit" disabled={busy} type="submit">
             {busy && <LoaderCircle className="auth-submit-spinner spin" size={16} />}
-            <span className="auth-submit-label">{busy ? (mode === 'login' ? 'Signing in…' : 'Creating account…') : mode === 'login' ? 'Sign in' : 'Create account'}</span>
+            <span className="auth-submit-label">{busy ? (mode === 'login' ? 'Signing In…' : 'Creating Account…') : mode === 'login' ? 'Sign In' : 'Create Account'}</span>
             <ArrowUpRight className="auth-submit-arrow" size={16} />
           </button>
         </form>
         <p className="auth-switch">
           {mode === 'login' ? 'New to TripSplit?' : 'Already have an account?'}
-          <button onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setNotice('') }} type="button">{mode === 'login' ? 'Create account' : 'Sign in'}</button>
+          <button onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setError(''); setNotice('') }} type="button">{mode === 'login' ? 'Create Account' : 'Sign In'}</button>
         </p>
       </section>
     </div>
@@ -539,8 +537,8 @@ function SignedInApp({ session }: { session: Session }) {
           <h1>Could Not Load This Trip</h1>
           <p className="setup-copy">{error}</p>
           <div className="trip-error-actions">
-            <button className="primary-button" onClick={() => void refreshWorkspace()} type="button">Try again</button>
-            <button className="text-button" onClick={changeTrip} type="button">Back to trips</button>
+            <button className="primary-button" onClick={() => void refreshWorkspace()} type="button">Try Again</button>
+            <button className="text-button" onClick={changeTrip} type="button">Back to Trips</button>
           </div>
         </section>
       </div>
@@ -647,7 +645,7 @@ function TripPicker({
         <div>
           <span>Hi, {userName}</span>
           <AccountInfoMenu email={userEmail} name={userName} />
-          <button className="signout-button" onClick={onSignOut} type="button"><LogOut size={15} /> Sign out</button>
+          <button className="signout-button" onClick={onSignOut} type="button"><LogOut size={15} /> Sign Out</button>
         </div>
       </header>
       <main className="picker-content">
@@ -662,7 +660,7 @@ function TripPicker({
               <div className="trip-choice-row" key={trip.id}>
                 <button className="trip-choice" onClick={() => onSelect(trip.id)} type="button">
                   <span className="trip-choice-icon"><Compass size={19} /></span>
-                  <span><strong>{trip.name}</strong><small>{trip.origin || 'Origin not set'} → {trip.destination || 'Destination not set'} · {shortPickerDate(trip.starts_on)} – {shortPickerDate(trip.ends_on)} · {trip.currency}{trip.status === 'closed' ? ' · Closed' : ''}</small></span>
+                  <span><strong>{trip.name}</strong><small>{trip.origin || 'Origin not set'} → {trip.destination || 'Destination not set'} · {shortPickerDate(trip.starts_on)} - {shortPickerDate(trip.ends_on)} · {trip.currency}{trip.status === 'closed' ? ' · Closed' : ''}</small></span>
                   <ArrowUpRight size={17} />
                 </button>
                 {trip.is_admin && (
@@ -675,7 +673,7 @@ function TripPicker({
                         void runAction(async () => onDeleteTrip(trip.id))
                       }
                     }}
-                    title="Delete trip"
+                    title="Delete Trip"
                     type="button"
                   >
                     <Trash2 size={17} />
@@ -699,7 +697,7 @@ function TripPicker({
             <div className="picker-card-icon"><Plus size={18} /></div>
             <h2>Create a Trip</h2>
             <p>You’ll be the admin and can approve people joining with your group code.</p>
-            <label className="auth-field"><span>Trip name</span><input maxLength={80} minLength={2} onChange={(event) => setName(event.target.value)} placeholder="e.g. Rajasthan trip" required value={name} /></label>
+            <label className="auth-field"><span>Trip Name</span><input maxLength={80} minLength={2} onChange={(event) => setName(event.target.value)} placeholder="e.g. Rajasthan Trip" required value={name} /></label>
             <div className="form-two-col">
               <label className="auth-field"><span>Origin</span><input maxLength={100} onChange={(event) => setOrigin(event.target.value)} placeholder="e.g. Delhi" required value={origin} /></label>
               <label className="auth-field"><span>Destination</span><input maxLength={100} onChange={(event) => setDestination(event.target.value)} placeholder="e.g. Udaipur" required value={destination} /></label>
@@ -708,9 +706,9 @@ function TripPicker({
               <label className="auth-field"><span>Starts</span><input onChange={(event) => setStartsOn(event.target.value)} required type="date" value={startsOn} /></label>
               <label className="auth-field"><span>Ends</span><input min={startsOn} onChange={(event) => setEndsOn(event.target.value)} required type="date" value={endsOn} /></label>
             </div>
-            <label className="auth-field"><span>Base currency</span><select onChange={(event) => setCurrency(event.target.value)} value={currency}><option value="INR">INR · Indian rupee</option><option value="USD">USD · US dollar</option><option value="EUR">EUR · euro</option><option value="GBP">GBP · British pound</option><option value="CAD">CAD · Canadian dollar</option><option value="AUD">AUD · Australian dollar</option></select></label>
+            <label className="auth-field"><span>Base Currency</span><select onChange={(event) => setCurrency(event.target.value)} value={currency}><option value="INR">INR · Indian Rupee</option><option value="USD">USD · US Dollar</option><option value="EUR">EUR · Euro</option><option value="GBP">GBP · British Pound</option><option value="CAD">CAD · Canadian Dollar</option><option value="AUD">AUD · Australian Dollar</option></select></label>
             <button className="picker-submit" disabled={busy} type="submit">
-              <span className="picker-submit-label"><Plus size={16} /><span>{busy ? 'Creating…' : 'Create trip'}</span></span>
+              <span className="picker-submit-label"><Plus size={16} /><span>{busy ? 'Creating…' : 'Create Trip'}</span></span>
               <ArrowUpRight className="picker-submit-arrow" size={16} />
             </button>
           </form>
@@ -721,9 +719,9 @@ function TripPicker({
             <div className="picker-card-icon join"><UsersRound size={18} /></div>
             <h2>Join a Trip</h2>
             <p>Enter the group code shared by a trip member. An admin must approve your request.</p>
-            <label className="auth-field"><span>Group code</span><input autoCapitalize="characters" maxLength={10} minLength={6} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="e.g. 4F8A21C0DD" required value={code} /></label>
+            <label className="auth-field"><span>Group Code</span><input autoCapitalize="characters" maxLength={10} minLength={6} onChange={(event) => setCode(event.target.value.toUpperCase())} placeholder="e.g. 4F8A21C0DD" required value={code} /></label>
             <button className="picker-submit" disabled={busy} type="submit">
-              <span className="picker-submit-label"><UsersRound size={16} /><span>{busy ? 'Sending…' : 'Request to join'}</span></span>
+              <span className="picker-submit-label"><UsersRound size={16} /><span>{busy ? 'Sending…' : 'Request to Join'}</span></span>
               <ArrowUpRight className="picker-submit-arrow" size={16} />
             </button>
           </form>

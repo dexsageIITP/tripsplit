@@ -22,7 +22,7 @@ export default function DemoTripSummary({
         </a>
         <div className="demo-summary-actions">
           <span className="demo-readonly-pill">Illustrative · read-only</span>
-          <button className="secondary-button" onClick={onBack} type="button"><ArrowLeft size={15} /> Back to trip</button>
+          <button className="secondary-button" onClick={onBack} type="button"><ArrowLeft size={15} /> Back to Trip</button>
           <button className="secondary-button" onClick={onExit} type="button"><Home size={15} /> Home</button>
         </div>
       </header>
@@ -31,7 +31,7 @@ export default function DemoTripSummary({
         <div className="demo-summary-heading">
           <div className="eyebrow">DAY 6 · TRIP WRAP-UP</div>
           <h1>{demoWorkspace.trip.name} Summary<span className="title-period">.</span></h1>
-          <p>Demo profile: {demoProfile.name} ({demoProfile.email}) · Dec 1–6, 2026</p>
+          <p>Demo profile: {demoProfile.name} ({demoProfile.email}) · Dec 1-6, 2026</p>
         </div>
 
         <section className="demo-summary-stats" aria-label="Trip summary totals">
@@ -92,7 +92,7 @@ export default function DemoTripSummary({
             <div className="demo-day-chart" role="img" aria-label="Daily spending chart from Day 1 to Day 6">
               {summary.dayTotals.map(({ day, totalMinor }) => (
                 <div className="demo-day-column" key={day}>
-                  <strong>{totalMinor > 0 ? formatMoney(totalMinor) : '—'}</strong>
+                  <strong>{totalMinor > 0 ? formatMoney(totalMinor) : '-'}</strong>
                   <span className="demo-day-track"><span style={{ height: `${totalMinor / maxDay * 100}%` }} /></span>
                   <small>Day {day}</small>
                 </div>

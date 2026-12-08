@@ -536,9 +536,9 @@ h1 {
 }
 
 .hero-dot {
-  background: #ff9a57;
+  background: var(--accent-500);
   border-radius: 50%;
-  box-shadow: 0 0 0 3px rgb(255 154 87 / 18%);
+  box-shadow: 0 0 0 3px rgb(255 138 43 / 18%);
   height: 6px;
   width: 6px;
 }
@@ -896,7 +896,7 @@ h1 {
 }
 
 .new-indicator {
-  background: #ff9854;
+  background: var(--accent-500);
   border-radius: 50%;
   height: 5px;
   position: absolute;
@@ -2602,7 +2602,7 @@ h1 {
     display: none;
   }
 
-  .top-actions > .icon-button[aria-label="Sign out"] {
+  .top-actions > .icon-button[aria-label="Sign Out"] {
     display: inline-flex;
   }
 

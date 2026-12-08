@@ -18,7 +18,7 @@ export default function AccountInfoMenu({ name, email, upiId, role }: AccountInf
         <dl>
           <dt>Name</dt><dd>{name}</dd>
           <dt>Email</dt><dd>{email || 'Not provided'}</dd>
-          {role && <><dt>Trip role</dt><dd>{role}</dd></>}
+          {role && <><dt>Trip Role</dt><dd>{role}</dd></>}
           {upiId && <><dt>UPI ID</dt><dd>{upiId}</dd></>}
         </dl>
       </div>

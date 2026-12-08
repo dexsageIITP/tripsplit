@@ -384,7 +384,7 @@ function App({
           <span className="trip-thumb">{workspace.trip.name.slice(0, 2).toUpperCase()}</span>
           <span className="trip-switcher-copy">
             <strong>{workspace.trip.name}</strong>
-            <small>{shortDate(workspace.trip.starts_on)} – {shortDate(workspace.trip.ends_on)}</small>
+            <small>{shortDate(workspace.trip.starts_on)} - {shortDate(workspace.trip.ends_on)}</small>
           </span>
           <ChevronDown size={16} />
         </button>
@@ -409,7 +409,7 @@ function App({
             <div className="invite-icon"><UsersRound size={17} /></div>
             <strong>Good Trips Are Shared</strong>
             <p>Bring your crew together and keep every rupee in sync.</p>
-            <button type="button" onClick={() => setActiveTab('people')}>View your crew <ArrowUpRight size={14} /></button>
+            <button type="button" onClick={() => setActiveTab('people')}>View Your Crew <ArrowUpRight size={14} /></button>
           </div>
           <div className="profile">
             <span className={`avatar ${currentUser?.color ?? 'violet'}`}>{currentUser?.initials ?? 'ME'}</span>
@@ -433,16 +433,16 @@ function App({
             />
             {demoMode ? (
               <>
-                <button className="demo-top-action" onClick={onShowDemoSummary} type="button">Day 6 summary <ArrowUpRight size={14} /></button>
-                <button className="demo-top-action secondary" onClick={onExitDemo} type="button">Exit demo</button>
+                <button className="demo-top-action" onClick={onShowDemoSummary} type="button">Day 6 Summary <ArrowUpRight size={14} /></button>
+                <button className="demo-top-action secondary" onClick={onExitDemo} type="button">Exit Demo</button>
               </>
             ) : (
-              <button className="icon-button" type="button" aria-label="Sign out" onClick={() => void onSignOut().catch((error: unknown) => setDashboardError(error instanceof Error ? error.message : 'Could not sign out.'))}><LogOut size={17} /></button>
+              <button className="icon-button" type="button" aria-label="Sign Out" onClick={() => void onSignOut().catch((error: unknown) => setDashboardError(error instanceof Error ? error.message : 'Could not sign out.'))}><LogOut size={17} /></button>
             )}
-            <button className="icon-button" type="button" aria-label="Trip members" onClick={() => setActiveTab('people')}>
+            <button className="icon-button" type="button" aria-label="Trip Members" onClick={() => setActiveTab('people')}>
               <UsersRound size={18} />
             </button>
-            <button className="top-avatars" type="button" onClick={() => setActiveTab('people')} aria-label="View trip members">
+            <button className="top-avatars" type="button" onClick={() => setActiveTab('people')} aria-label="View Trip Members">
               {members.slice(0, 3).map((member) => <span className={`avatar avatar-small ${member.color}`} key={member.id}>{member.initials}</span>)}
               {members.length > 3 && <span className="avatar-extra">+{members.length - 3}</span>}
             </button>
@@ -455,10 +455,10 @@ function App({
               <section className="demo-announcement" aria-label="Demonstration mode information">
                 <div>
                   <span className="demo-badge">DEMO · SAMPLE DATA</span>
-                  <strong>Rajasthan Sample Trip · Day 1–6</strong>
+                  <strong>Rajasthan Sample Trip · Day 1-6</strong>
                   <p>Sample profile: {user.email}. Trip edits are disabled; payment controls only simulate actions in this browser.</p>
                 </div>
-                <button className="primary-button" onClick={onShowDemoSummary} type="button">View Day 6 summary <ArrowUpRight size={14} /></button>
+                <button className="primary-button" onClick={onShowDemoSummary} type="button">View Day 6 Summary <ArrowUpRight size={14} /></button>
               </section>
               <section className="demo-guide" aria-label="TripSplit feature guide">
                 {([
@@ -482,7 +482,7 @@ function App({
               <p className="page-subtitle">A little more exploring, a lot less keeping track.</p>
             </div>
             {!demoMode && workspace.trip.status === 'active' && <button className="primary-button add-expense-top" onClick={openExpenseForm} type="button">
-              <Plus size={18} strokeWidth={2.5} /> Add expense
+              <Plus size={18} strokeWidth={2.5} /> Add Expense
             </button>}
           </div>
 
@@ -500,7 +500,7 @@ function App({
                   ? `Your crew owes you ${formatMoney(currentBalance, currency)} altogether.`
                   : currentBalance < 0
                     ? `You owe ${formatMoney(Math.abs(currentBalance), currency)} to your crew.`
-                    : 'You’re all square — nobody left behind.'}
+                    : 'You’re all square - nobody left behind.'}
               </p>
               <div className="hero-footer">
                 <span><CalendarDays size={15} /> {tripDays(workspace.trip.starts_on, workspace.trip.ends_on)} days</span>
@@ -608,10 +608,10 @@ function App({
               <section className="rail-card">
                 <div className="rail-heading">
                   <div><h3>Next Up</h3><span className="rail-overline">ON THE ITINERARY</span></div>
-                  <button className="round-arrow" type="button" aria-label="View route" onClick={() => setActiveTab('route')}><ArrowUpRight size={16} /></button>
+                  <button className="round-arrow" type="button" aria-label="View Route" onClick={() => setActiveTab('route')}><ArrowUpRight size={16} /></button>
                 </div>
                 <div className="next-stop">
-                  <div className="next-stop-date"><span>{nextStop?.date || 'NEXT'}</span><strong>{nextStop ? '→' : '—'}</strong></div>
+                  <div className="next-stop-date"><span>{nextStop?.date || 'NEXT'}</span><strong>{nextStop ? '→' : '-'}</strong></div>
                   <div className="next-stop-info"><strong>{nextStop ? `${nextStop.city} awaits` : 'Plan your route'}</strong><span>{nextStop?.detail || 'Add stops to your itinerary'}</span></div>
                   <span className="next-stop-emoji">{nextStop?.icon || '📍'}</span>
                 </div>
@@ -633,7 +633,7 @@ function App({
                       const to = members.find((member) => member.id === transfer.to)
                       return <div className="transfer-row" key={`${transfer.from}-${transfer.to}`}><span>{from?.name.split(' ')[0]}</span><ArrowUpRight size={13} /><span>{to?.name.split(' ')[0]}</span><strong>{formatMoney(transfer.amountMinor, currency)}</strong></div>
                     })}
-                    <button className="text-button rail-link" type="button" onClick={() => setActiveTab('balances')}>See full plan <ArrowUpRight size={14} /></button>
+                    <button className="text-button rail-link" type="button" onClick={() => setActiveTab('balances')}>See Full Plan <ArrowUpRight size={14} /></button>
                   </div>
                 )}
               </section>
@@ -667,10 +667,10 @@ function App({
               <button className="icon-button close-modal" onClick={() => setExpenseOpen(false)} type="button" aria-label="Close"><X size={19} /></button>
             </div>
             <form onSubmit={addExpense}>
-              <label className="field-label" htmlFor="expense-amount">How much?</label>
+              <label className="field-label" htmlFor="expense-amount">How Much?</label>
               <div className="amount-input-wrap"><span>{currency}</span><input autoFocus id="expense-amount" inputMode="decimal" onChange={(event) => setAmount(event.target.value)} placeholder="0.00" value={amount} /></div>
-              <label className="field-label" htmlFor="expense-title-input">What was it for?</label>
-              <input className="text-input" id="expense-title-input" onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Dinner at the market" value={title} />
+              <label className="field-label" htmlFor="expense-title-input">What Was It For?</label>
+              <input className="text-input" id="expense-title-input" onChange={(event) => setTitle(event.target.value)} placeholder="e.g. Dinner at the Market" value={title} />
               <div className="form-two-col">
                 <div><label className="field-label" htmlFor="expense-category">Category</label><select className="text-input" id="expense-category" onChange={(event) => setCategory(event.target.value as Category)} value={category}>{Object.keys(categoryIcon).map((item) => <option key={item} value={item}>{categoryIcon[item as Category]} {item}</option>)}</select></div>
                 <div><label className="field-label" htmlFor="expense-date">Date</label><input className="text-input" id="expense-date" max={workspace.trip.ends_on} min={workspace.trip.starts_on} onChange={(event) => {
@@ -682,12 +682,12 @@ function App({
                   if (!eligible.includes(paidBy) && eligible[0]) setPaidBy(eligible[0])
                 }} type="date" value={spentOn} /></div>
               </div>
-              <label className="field-label" htmlFor="expense-payer">Paid by</label>
+              <label className="field-label" htmlFor="expense-payer">Paid By</label>
               <select className="text-input" id="expense-payer" onChange={(event) => setPaidBy(event.target.value)} value={paidBy}>{members.filter((member) => isAdmin || eligibleMemberIds.has(member.id)).map((member) => <option key={member.id} value={member.id}>{member.name}</option>)}</select>
-              <label className="field-label" htmlFor="expense-split-type">How should it be split?</label>
+              <label className="field-label" htmlFor="expense-split-type">How Should It Be Split?</label>
               <select className="text-input" id="expense-split-type" onChange={(event) => setSplitMode(event.target.value as 'equal' | 'exact')} value={splitMode}>
-                <option value="equal">Equal split</option>
-                <option value="exact">Exact amount per person</option>
+                <option value="equal">Equal Split</option>
+                <option value="exact">Exact Amount per Person</option>
               </select>
               <fieldset className="split-participants">
                 <legend>Split among</legend>
@@ -727,14 +727,14 @@ function App({
                 })}
               </fieldset>
               {isAdmin && <p className="eligibility-note">As the admin, you can explicitly include members who had not joined yet or had already left on this expense date.</p>}
-              <label className="fixed-expense-toggle"><input checked={isFixed} onChange={(event) => setIsFixed(event.target.checked)} type="checkbox" /> This is a fixed cost booked in advance</label>
+              <label className="fixed-expense-toggle"><input checked={isFixed} onChange={(event) => setIsFixed(event.target.checked)} type="checkbox" /> This Is a Fixed Cost Booked in Advance</label>
               <div className="split-summary">
                 <span className="split-summary-icon"><UsersRound size={15} /></span>
                 <span>{splitMode === 'equal' ? 'Split equally between ' : 'Exact shares for '}<strong>{selectedMemberIds.length} {selectedMemberIds.length === 1 ? 'person' : 'people'}</strong></span>
               </div>
               {eligibleOnDate.length < members.length && <p className="eligibility-note">Members outside their active dates are excluded unless an admin selects them.</p>}
               {expenseError && <p className="form-error" role="alert">{expenseError}</p>}
-              <button className="primary-button submit-expense" type="submit"><Plus size={18} /> Save expense</button>
+              <button className="primary-button submit-expense" type="submit"><Plus size={18} /> Save Expense</button>
             </form>
           </section>
         </div>
@@ -832,7 +832,7 @@ function TripSettingsForm({
     <details className="trip-settings-card">
       <summary>Trip Details and Base Currency</summary>
       <form onSubmit={(event) => void submit(event)}>
-        <label className="field-label" htmlFor="trip-setting-name">Trip name</label>
+        <label className="field-label" htmlFor="trip-setting-name">Trip Name</label>
         <input className="text-input" id="trip-setting-name" maxLength={80} minLength={2} onChange={(event) => setName(event.target.value)} required value={name} />
         <div className="form-two-col">
           <div><label className="field-label" htmlFor="trip-setting-origin">Origin</label><input className="text-input" id="trip-setting-origin" maxLength={100} onChange={(event) => setOrigin(event.target.value)} required value={origin} /></div>
@@ -842,17 +842,17 @@ function TripSettingsForm({
           <div><label className="field-label" htmlFor="trip-setting-start">Starts</label><input className="text-input" id="trip-setting-start" onChange={(event) => setStartsOn(event.target.value)} required type="date" value={startsOn} /></div>
           <div><label className="field-label" htmlFor="trip-setting-end">Ends</label><input className="text-input" id="trip-setting-end" min={startsOn} onChange={(event) => setEndsOn(event.target.value)} required type="date" value={endsOn} /></div>
         </div>
-        <label className="field-label" htmlFor="trip-setting-currency">Base currency</label>
+        <label className="field-label" htmlFor="trip-setting-currency">Base Currency</label>
         <select className="text-input" id="trip-setting-currency" onChange={(event) => setCurrency(event.target.value)} value={currency}>
-          <option value="INR">INR · Indian rupee</option>
-          <option value="USD">USD · US dollar</option>
-          <option value="EUR">EUR · euro</option>
-          <option value="GBP">GBP · British pound</option>
-          <option value="CAD">CAD · Canadian dollar</option>
-          <option value="AUD">AUD · Australian dollar</option>
+          <option value="INR">INR · Indian Rupee</option>
+          <option value="USD">USD · US Dollar</option>
+          <option value="EUR">EUR · Euro</option>
+          <option value="GBP">GBP · British Pound</option>
+          <option value="CAD">CAD · Canadian Dollar</option>
+          <option value="AUD">AUD · Australian Dollar</option>
         </select>
         {error && <p className="form-error" role="alert">{error}</p>}
-        <button className="primary-button" disabled={saving} type="submit">{saving ? 'Saving…' : 'Save trip details'}</button>
+        <button className="primary-button" disabled={saving} type="submit">{saving ? 'Saving…' : 'Save Trip Details'}</button>
       </form>
     </details>
   )
@@ -940,25 +940,25 @@ function StopEditor({
       <h3>{initialStop ? `Edit ${initialStop.city}` : 'Add a Route Stop'}</h3>
       {!initialStop && (
         <div>
-          <label className="field-label" htmlFor={`${prefix}-before`}>Insert before</label>
+          <label className="field-label" htmlFor={`${prefix}-before`}>Insert Before</label>
           <select className="text-input" id={`${prefix}-before`} onChange={(event) => setBeforeStopId(event.target.value || null)} value={beforeStopId ?? ''}>
-            <option value="">At the end of the route</option>
+            <option value="">At the End of the Route</option>
             {beforeOptions.map((stop) => <option key={stop.id} value={stop.id}>{stop.kind === 'destination' ? 'Destination' : stop.city}</option>)}
           </select>
         </div>
       )}
       <div className="form-two-col">
-        <div><label className="field-label" htmlFor={`${prefix}-city`}>City or place</label><input className="text-input" id={`${prefix}-city`} maxLength={100} onChange={(event) => setCity(event.target.value)} required value={city} /></div>
-        {!isOrigin && <div><label className="field-label" htmlFor={`${prefix}-mode`}>Travel mode from previous stop</label><select className="text-input" id={`${prefix}-mode`} onChange={(event) => setTravelMode(event.target.value)} value={travelMode}>{Object.entries(travelModeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>}
+        <div><label className="field-label" htmlFor={`${prefix}-city`}>City or Place</label><input className="text-input" id={`${prefix}-city`} maxLength={100} onChange={(event) => setCity(event.target.value)} required value={city} /></div>
+        {!isOrigin && <div><label className="field-label" htmlFor={`${prefix}-mode`}>Travel Mode from Previous Stop</label><select className="text-input" id={`${prefix}-mode`} onChange={(event) => setTravelMode(event.target.value)} value={travelMode}>{Object.entries(travelModeLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></div>}
       </div>
       <div className="form-two-col">
-        <div><label className="field-label" htmlFor={`${prefix}-arrival`}>Planned arrival</label><input className="text-input" id={`${prefix}-arrival`} max={`${trip.ends_on}T23:59`} min={`${trip.starts_on}T00:00`} onChange={(event) => setArrivalAt(event.target.value)} type="datetime-local" value={arrivalAt} /></div>
-        <div><label className="field-label" htmlFor={`${prefix}-departure`}>Planned departure</label><input className="text-input" id={`${prefix}-departure`} max={`${trip.ends_on}T23:59`} min={`${trip.starts_on}T00:00`} onChange={(event) => setDepartureAt(event.target.value)} type="datetime-local" value={departureAt} /></div>
+        <div><label className="field-label" htmlFor={`${prefix}-arrival`}>Planned Arrival</label><input className="text-input" id={`${prefix}-arrival`} max={`${trip.ends_on}T23:59`} min={`${trip.starts_on}T00:00`} onChange={(event) => setArrivalAt(event.target.value)} type="datetime-local" value={arrivalAt} /></div>
+        <div><label className="field-label" htmlFor={`${prefix}-departure`}>Planned Departure</label><input className="text-input" id={`${prefix}-departure`} max={`${trip.ends_on}T23:59`} min={`${trip.starts_on}T00:00`} onChange={(event) => setDepartureAt(event.target.value)} type="datetime-local" value={departureAt} /></div>
       </div>
-      <label className="field-label" htmlFor={`${prefix}-duration`}>Duration of stay</label>
-      <input className="text-input" id={`${prefix}-duration`} maxLength={80} onChange={(event) => setStayDuration(event.target.value)} placeholder="e.g. 2 nights" value={stayDuration} />
+      <label className="field-label" htmlFor={`${prefix}-duration`}>Duration of Stay</label>
+      <input className="text-input" id={`${prefix}-duration`} maxLength={80} onChange={(event) => setStayDuration(event.target.value)} placeholder="e.g. 2 Nights" value={stayDuration} />
       <label className="field-label" htmlFor={`${prefix}-notes`}>Notes</label>
-      <textarea className="text-input" id={`${prefix}-notes`} maxLength={1000} onChange={(event) => setDetail(event.target.value)} placeholder="Add useful details about this stop" rows={3} value={detail} />
+      <textarea className="text-input" id={`${prefix}-notes`} maxLength={1000} onChange={(event) => setDetail(event.target.value)} placeholder="Add Useful Details About This Stop" rows={3} value={detail} />
       <div className="stop-location-picker">
         <div className="stop-location-heading"><span>Select a Location <small>(Optional)</small></span><p>Click or tap the map to set coordinates.</p></div>
         <Suspense fallback={<div className="stop-location-map-loading" role="status">Loading location map…</div>}>
@@ -974,12 +974,12 @@ function StopEditor({
         </Suspense>
       </div>
       <div className="form-two-col">
-        <div><label className="field-label" htmlFor={`${prefix}-latitude`}>Latitude (optional)</label><input className="text-input" id={`${prefix}-latitude`} inputMode="decimal" onChange={(event) => setLatitude(event.target.value)} placeholder="e.g. 26.9124" value={latitude} /></div>
-        <div><label className="field-label" htmlFor={`${prefix}-longitude`}>Longitude (optional)</label><input className="text-input" id={`${prefix}-longitude`} inputMode="decimal" onChange={(event) => setLongitude(event.target.value)} placeholder="e.g. 75.7873" value={longitude} /></div>
+        <div><label className="field-label" htmlFor={`${prefix}-latitude`}>Latitude (Optional)</label><input className="text-input" id={`${prefix}-latitude`} inputMode="decimal" onChange={(event) => setLatitude(event.target.value)} placeholder="e.g. 26.9124" value={latitude} /></div>
+        <div><label className="field-label" htmlFor={`${prefix}-longitude`}>Longitude (Optional)</label><input className="text-input" id={`${prefix}-longitude`} inputMode="decimal" onChange={(event) => setLongitude(event.target.value)} placeholder="e.g. 75.7873" value={longitude} /></div>
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
       <div className="stop-form-actions">
-        <button className="primary-button" disabled={saving} type="submit">{saving ? 'Saving…' : initialStop ? 'Save stop' : 'Add stop'}</button>
+        <button className="primary-button" disabled={saving} type="submit">{saving ? 'Saving…' : initialStop ? 'Save Stop' : 'Add Stop'}</button>
         <button className="secondary-button" onClick={onCancel} type="button">Cancel</button>
       </div>
     </form>
@@ -1086,8 +1086,8 @@ function RoutePanel({
               ) : isAdmin && (
                 <div className="route-stop-actions">
                   <button className="text-button" onClick={() => setEditingStopId(stop.id)} type="button">Edit</button>
-                  {stop.kind === 'intermediate' && index > 0 && stops[index - 1].kind === 'intermediate' && <button className="text-button" onClick={() => void moveStop(stop.id, -1)} type="button">Move up</button>}
-                  {stop.kind === 'intermediate' && stops[index + 1]?.kind === 'intermediate' && <button className="text-button" onClick={() => void moveStop(stop.id, 1)} type="button">Move down</button>}
+                  {stop.kind === 'intermediate' && index > 0 && stops[index - 1].kind === 'intermediate' && <button className="text-button" onClick={() => void moveStop(stop.id, -1)} type="button">Move Up</button>}
+                  {stop.kind === 'intermediate' && stops[index + 1]?.kind === 'intermediate' && <button className="text-button" onClick={() => void moveStop(stop.id, 1)} type="button">Move Down</button>}
                   {stop.kind === 'intermediate' && <button className="text-button danger-link" onClick={() => {
                     if (window.confirm(`Remove ${stop.city} from the route?`)) {
                       void onDeleteTripStop(stop.id).catch((caught: unknown) => setError(caught instanceof Error ? caught.message : 'Could not remove this stop.'))
@@ -1100,7 +1100,7 @@ function RoutePanel({
         ))}
       </div>
       {error && <p className="form-error" role="alert">{error}</p>}
-      {isAdmin && !adding && <button className="primary-button route-add-button" onClick={() => setAdding(true)} type="button"><Plus size={17} /> Add a route stop</button>}
+      {isAdmin && !adding && <button className="primary-button route-add-button" onClick={() => setAdding(true)} type="button"><Plus size={17} /> Add a Route Stop</button>}
       {isAdmin && adding && <StopEditor
         defaultBeforeStopId={defaultBeforeStopId}
         beforeOptions={beforeOptions}
@@ -1198,7 +1198,7 @@ function TripSummary({
           <div className="summary-day-chart" role="img" aria-label="Day-wise spending trend">
             {summary.dayTotals.map(({ label, totalMinor }) => (
               <div className="summary-day-column" key={label}>
-                <strong>{totalMinor > 0 ? formatMoney(totalMinor, currency) : '—'}</strong>
+                <strong>{totalMinor > 0 ? formatMoney(totalMinor, currency) : '-'}</strong>
                 <span className="summary-day-track"><span style={{ height: `${totalMinor / maxDay * 100}%` }} /></span>
                 <small>{label}</small>
               </div>
@@ -1322,7 +1322,7 @@ function BalancePanel({
                         )}
                         type="button"
                       >
-                        {busyPaymentId === pendingPayment.id ? 'Saving…' : 'Confirm received (demo)'}
+                        {busyPaymentId === pendingPayment.id ? 'Saving…' : 'Confirm Received (Demo)'}
                       </button>
                       <button
                         className="payment-action-button secondary"
@@ -1333,7 +1333,7 @@ function BalancePanel({
                         )}
                         type="button"
                       >
-                        Not received (demo)
+                        Not Received (Demo)
                       </button>
                     </>
                   ) : (
@@ -1346,7 +1346,7 @@ function BalancePanel({
                       )}
                       type="button"
                     >
-                      Mark received (demo)
+                      Mark Received (Demo)
                     </button>
                   )}
                   <small>As the recipient, Aman can mark this transfer received in the demo. No payment is made.</small>
@@ -1362,7 +1362,7 @@ function BalancePanel({
                     )}
                     type="button"
                   >
-                    {busyPaymentId === receiveActionId ? 'Saving…' : 'Mark received'}
+                    {busyPaymentId === receiveActionId ? 'Saving…' : 'Mark Received'}
                   </button>
                 ) : (
                   <span className="payment-pending">Waiting for {to?.name.split(' ')[0] ?? 'recipient'} to confirm</span>
@@ -1394,7 +1394,7 @@ function BalancePanel({
                       )}
                       type="button"
                     >
-                      {busyPaymentId === `report-${transfer.from}-${transfer.to}` ? 'Saving…' : 'I’ve paid'}
+                      {busyPaymentId === `report-${transfer.from}-${transfer.to}` ? 'Saving…' : 'I’ve Paid'}
                     </button>
                   </>
               ) : null}
@@ -1434,7 +1434,7 @@ function BalancePanel({
                           onClick={() => void runPaymentAction(actionId, () => onRespondToPayment(payment.id, true))}
                           type="button"
                         >
-                          {busyPaymentId === actionId ? 'Saving…' : 'Mark received'}
+                          {busyPaymentId === actionId ? 'Saving…' : 'Mark Received'}
                         </button>
                         <button
                           className="payment-action-button secondary"
@@ -1442,7 +1442,7 @@ function BalancePanel({
                           onClick={() => void runPaymentAction(actionId, () => onRespondToPayment(payment.id, false))}
                           type="button"
                         >
-                          Not received
+                          Not Received
                         </button>
                       </div>
                     )}
@@ -1457,7 +1457,7 @@ function BalancePanel({
           })}
         </section>
       )}
-      {canCloseTrip && <section className="trip-close-card"><div><strong>Ready to Wrap Up?</strong><p>Close the trip to generate the final per-person report and spending charts.</p></div><button className="primary-button" disabled={busyPaymentId === 'close-trip'} onClick={() => void closeTrip()} type="button">{busyPaymentId === 'close-trip' ? 'Closing…' : 'Close trip and view report'}</button></section>}
+      {canCloseTrip && <section className="trip-close-card"><div><strong>Ready to Wrap Up?</strong><p>Close the trip to generate the final per-person report and spending charts.</p></div><button className="primary-button" disabled={busyPaymentId === 'close-trip'} onClick={() => void closeTrip()} type="button">{busyPaymentId === 'close-trip' ? 'Closing…' : 'Close Trip and View Report'}</button></section>}
     </div>
   )
 }
@@ -1491,7 +1491,7 @@ function MemberActivityEditor({
 
   return (
     <form className="member-activity-form" onSubmit={(event) => void submit(event)}>
-      <label htmlFor={`member-active-until-${member.id}`}>Last active day</label>
+      <label htmlFor={`member-active-until-${member.id}`}>Last Active Day</label>
       <input
         id={`member-active-until-${member.id}`}
         max={tripEndsOn}
@@ -1500,7 +1500,7 @@ function MemberActivityEditor({
         type="date"
         value={activeUntil}
       />
-      <button className="text-button" disabled={saving} type="submit">{saving ? 'Saving…' : activeUntil ? 'Save date' : 'Set active again'}</button>
+      <button className="text-button" disabled={saving} type="submit">{saving ? 'Saving…' : activeUntil ? 'Save Date' : 'Set Active Again'}</button>
       {error && <span className="form-error" role="alert">{error}</span>}
     </form>
   )
@@ -1580,7 +1580,7 @@ function PeoplePanel({
         <>
           <section className="upi-settings-card">
             <div>
-              <strong>Your UPI ID <small>(optional)</small></strong>
+              <strong>Your UPI ID <small>(Optional)</small></strong>
               <p>Trip members can see it to pay you. Never enter your UPI PIN here.</p>
             </div>
             <form onSubmit={(event) => void saveUpiId(event)}>
@@ -1606,8 +1606,8 @@ function PeoplePanel({
           <section className="group-code-card">
             <div><span className="rail-overline">INVITE PEOPLE TO THIS TRIP</span><strong>{joinCode}</strong><p>Share the invite link or code. New people must be approved by a trip admin.</p></div>
             <div className="invite-actions">
-              <button className="primary-button" onClick={() => void copyInvite('link')} type="button">{copied === 'link' ? <CopyCheck size={16} /> : <Copy size={16} />}{copied === 'link' ? 'Link copied' : 'Copy invite link'}</button>
-              <button className="secondary-button" onClick={() => void copyInvite('code')} type="button">{copied === 'code' ? 'Code copied' : 'Copy code'}</button>
+              <button className="primary-button" onClick={() => void copyInvite('link')} type="button">{copied === 'link' ? <CopyCheck size={16} /> : <Copy size={16} />}{copied === 'link' ? 'Link Copied' : 'Copy Invite Link'}</button>
+              <button className="secondary-button" onClick={() => void copyInvite('code')} type="button">{copied === 'code' ? 'Code Copied' : 'Copy Code'}</button>
             </div>
           </section>
         </>
