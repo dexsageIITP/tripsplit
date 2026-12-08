@@ -31,7 +31,8 @@ import './auth.css'
 import './demo.css'
 
 const App = lazy(() => import('./App'))
-const DemoExperience = lazy(() => import('./DemoExperience'))
+const loadDemoExperience = () => import('./DemoExperience')
+const DemoExperience = lazy(loadDemoExperience)
 
 interface MyJoinRequest extends JoinRequestRow {
   tripName: string
@@ -87,7 +88,7 @@ export default function AuthApp() {
     if (!isSupabaseConfigured || !supabase) return <WithGitHubLink><SetupRequired onBack={() => setEntryMode('home')} /></WithGitHubLink>
     return <WithGitHubLink><AuthScreen onBack={() => setEntryMode('home')} /></WithGitHubLink>
   }
-  return <WithGitHubLink><HomeScreen onDemo={() => setEntryMode('demo')} onUsage={() => setEntryMode('usage')} /></WithGitHubLink>
+  return <WithGitHubLink><HomeScreen onDemo={() => setEntryMode('demo')} onPrefetchDemo={() => { void loadDemoExperience().catch(() => undefined) }} onUsage={() => setEntryMode('usage')} /></WithGitHubLink>
 }
 
 function WithGitHubLink({ children }: { children: ReactNode }) {
@@ -146,7 +147,7 @@ function Brand() {
   )
 }
 
-function HomeScreen({ onDemo, onUsage }: { onDemo: () => void; onUsage: () => void }) {
+function HomeScreen({ onDemo, onPrefetchDemo, onUsage }: { onDemo: () => void; onPrefetchDemo: () => void; onUsage: () => void }) {
   return (
     <div className="auth-page">
       <section className="home-card">
@@ -155,7 +156,7 @@ function HomeScreen({ onDemo, onUsage }: { onDemo: () => void; onUsage: () => vo
         <h1>Travel together.<br />Settle simply.</h1>
         <p className="home-subtitle">Choose how you’d like to explore TripSplit.</p>
         <div className="mode-choice-grid">
-          <button className="mode-choice demo-choice" onClick={onDemo} type="button">
+          <button className="mode-choice demo-choice" onClick={onDemo} onFocus={onPrefetchDemo} onPointerEnter={onPrefetchDemo} type="button">
             <span className="mode-choice-icon"><Compass size={21} /></span>
             <span className="mode-choice-copy">
               <strong>Demonstration mode</strong>
@@ -292,6 +293,7 @@ function SignedInApp({ session }: { session: Session }) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const workspaceRequestId = useRef(0)
+  const realtimeRefreshTimer = useRef<number | null>(null)
   const user = session.user
 
   const refreshTrips = useCallback(async () => {
@@ -350,16 +352,29 @@ function SignedInApp({ session }: { session: Session }) {
 
   useEffect(() => {
     if (!supabase || !selectedTripId) return
+    const scheduleWorkspaceRefresh = () => {
+      if (realtimeRefreshTimer.current !== null) window.clearTimeout(realtimeRefreshTimer.current)
+      realtimeRefreshTimer.current = window.setTimeout(() => {
+        realtimeRefreshTimer.current = null
+        void refreshWorkspace()
+      }, 140)
+    }
     const channel = supabase
       .channel(`trip-workspace-${selectedTripId}`)
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter: `id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_members', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_join_requests', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_stops', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_expenses', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_payments', filter: `trip_id=eq.${selectedTripId}` }, () => { void refreshWorkspace() })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trips', filter: `id=eq.${selectedTripId}` }, scheduleWorkspaceRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_members', filter: `trip_id=eq.${selectedTripId}` }, scheduleWorkspaceRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_join_requests', filter: `trip_id=eq.${selectedTripId}` }, scheduleWorkspaceRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_stops', filter: `trip_id=eq.${selectedTripId}` }, scheduleWorkspaceRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_expenses', filter: `trip_id=eq.${selectedTripId}` }, scheduleWorkspaceRefresh)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'trip_payments', filter: `trip_id=eq.${selectedTripId}` }, scheduleWorkspaceRefresh)
       .subscribe()
-    return () => { void supabase?.removeChannel(channel) }
+    return () => {
+      if (realtimeRefreshTimer.current !== null) {
+        window.clearTimeout(realtimeRefreshTimer.current)
+        realtimeRefreshTimer.current = null
+      }
+      void supabase?.removeChannel(channel)
+    }
   }, [refreshWorkspace, selectedTripId])
 
   useEffect(() => {

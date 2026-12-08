@@ -137,6 +137,10 @@ npm test
 
 The production site is [tripsplit-staj.vercel.app](https://tripsplit-staj.vercel.app), deployed with Vercel from [this GitHub repository](https://github.com/dexsageIITP/tripsplit). Apply the new Supabase migration to the project before deploying the updated client; the client uses its new trip, route, membership, and expense fields and RPCs. Then push changes to `main` to trigger a production deployment. Set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` as build-time environment variables in Vercel, add the deployed domain to Supabase Authentication's allowed site/redirect URLs, and redeploy after changing environment variables.
 
+### Install as an app
+
+TripSplit is a progressive web app. On a supported browser, open the deployed site and choose **Install app** or **Add to Home Screen** from the browser menu. The installed app opens in its own window and caches the app shell and previously loaded static assets for offline launching. Trip data, sign-in, and shared updates still need an internet connection.
+
 ## Built with
 
 Vite, React, TypeScript, Supabase, Leaflet, lucide-react, and Vitest.
