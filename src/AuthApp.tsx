@@ -4,6 +4,7 @@ import { ArrowUpRight, Compass, LoaderCircle, LockKeyhole, LogOut, Mail, Plus, T
 import AccountInfoMenu from './AccountInfoMenu'
 import type { TripDashboardProps } from './App'
 import type { JoinRequestRow } from './lib/database.types'
+import { localDateString } from './lib/date'
 import {
   addTripExpense,
   addTripStop,
@@ -34,6 +35,7 @@ const loadApp = () => import('./App')
 const App = lazy(loadApp)
 const loadDemoExperience = () => import('./DemoExperience')
 const DemoExperience = lazy(loadDemoExperience)
+const shortPickerDateFormatter = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' })
 
 function prefetchApp() {
   void loadApp().catch(() => undefined)
@@ -48,13 +50,13 @@ function messageFrom(error: unknown) {
 }
 
 function todayString() {
-  return new Date().toISOString().slice(0, 10)
+  return localDateString()
 }
 
 function futureDate(days: number) {
   const date = new Date()
   date.setDate(date.getDate() + days)
-  return date.toISOString().slice(0, 10)
+  return localDateString(date)
 }
 
 export default function AuthApp() {
@@ -358,9 +360,10 @@ function SignedInApp({ session }: { session: Session }) {
       setError(messageFrom(caught))
       setWorkspace(null)
     } finally {
-      if (requestId !== workspaceRequestId.current) return
-      setRefreshing(false)
-      setLoading(false)
+      if (requestId === workspaceRequestId.current) {
+        setRefreshing(false)
+        setLoading(false)
+      }
     }
   }, [selectedTripId])
 
@@ -569,6 +572,7 @@ function SignedInApp({ session }: { session: Session }) {
     return (
       <Suspense fallback={<LoadingScreen />}>
         <App
+          key={`${workspace.trip.id}-${workspace.trip.status}`}
           user={user}
           workspace={workspace}
           onChangeTrip={changeTrip}
@@ -753,5 +757,5 @@ function TripPicker({
 }
 
 function shortPickerDate(date: string) {
-  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(`${date}T12:00:00`))
+  return shortPickerDateFormatter.format(new Date(`${date}T12:00:00`))
 }

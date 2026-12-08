@@ -34,6 +34,7 @@ import {
 } from './lib/money'
 import { findPendingTripPayment } from './lib/payment-status'
 import type { RouteStop } from './lib/map-types'
+import { localDateString } from './lib/date'
 import { normalizeUpiId } from './lib/upi'
 import type { TripPayment, TripWorkspace } from './lib/trips'
 import AccountInfoMenu from './AccountInfoMenu'
@@ -93,10 +94,11 @@ const categoryIcon: Record<Category, string> = {
 
 const defaultMapCenter: [number, number] = [20.5937, 78.9629]
 const routeDateTimeFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' })
+const shortDateFormatter = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' })
 
 function shortDate(date: string) {
   const [, month, day] = date.split('-')
-  return new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(
+  return shortDateFormatter.format(
     new Date(Number(date.slice(0, 4)), Number(month) - 1, Number(day), 12),
   )
 }
@@ -195,7 +197,7 @@ function App({
   onExitDemo,
   onShowDemoSummary,
 }: TripDashboardProps) {
-  const [activeTab, setActiveTab] = useState<Tab>('expenses')
+  const [activeTab, setActiveTab] = useState<Tab>(workspace.trip.status === 'closed' ? 'balances' : 'expenses')
   const [isExpenseOpen, setExpenseOpen] = useState(false)
   const [expenseError, setExpenseError] = useState('')
   const [amount, setAmount] = useState('')
@@ -210,9 +212,6 @@ function App({
   const [dashboardError, setDashboardError] = useState('')
   const [demoPayments, setDemoPayments] = useState<TripPayment[]>([])
   const currency = workspace.trip.currency
-  useEffect(() => {
-    if (workspace.trip.status === 'closed') setActiveTab('balances')
-  }, [workspace.trip.status])
   const members = useMemo<Member[]>(() => workspace.members.map((member) => ({
     id: member.user_id,
     name: member.name,
@@ -1160,7 +1159,7 @@ function TripSummary({
         return { label: `Day ${index + 1}`, totalMinor: byDate.get(date) ?? 0 }
       })
       : [...byDate].sort(([left], [right]) => left.localeCompare(right)).map(([date, totalMinor]) => ({
-        label: new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' }).format(new Date(`${date}T12:00:00`)),
+        label: shortDateFormatter.format(new Date(`${date}T12:00:00`)),
         totalMinor,
       }))
     return {
@@ -1543,6 +1542,7 @@ function PeoplePanel({
 }) {
   const [copied, setCopied] = useState<'code' | 'link' | ''>('')
   const [error, setError] = useState('')
+  const today = localDateString()
   const [upiId, setUpiId] = useState(() => members.find((member) => member.id === currentUserId)?.upiId ?? '')
   const [upiSaved, setUpiSaved] = useState(false)
   const [savingUpiId, setSavingUpiId] = useState(false)
@@ -1632,7 +1632,7 @@ function PeoplePanel({
             <span>{member.role} · Joined {routeDateTimeFormatter.format(new Date(member.joinedAt))}</span>
             {member.upiId && <small className="person-upi-id">{member.upiId}</small>}
           </div>
-          <span className={`member-status ${member.activeUntil && member.activeUntil < new Date().toISOString().slice(0, 10) ? 'inactive' : ''}`}><span /> {member.activeUntil && member.activeUntil < new Date().toISOString().slice(0, 10) ? `Left after ${shortDate(member.activeUntil)}` : 'Active'}</span>
+          <span className={`member-status ${member.activeUntil && member.activeUntil < today ? 'inactive' : ''}`}><span /> {member.activeUntil && member.activeUntil < today ? `Left after ${shortDate(member.activeUntil)}` : 'Active'}</span>
           {!readOnly && (isAdmin || member.id === currentUserId) && <MemberActivityEditor
             member={member}
             tripEndsOn={tripEndsOn}

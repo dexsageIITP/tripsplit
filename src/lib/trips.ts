@@ -10,6 +10,7 @@ import type {
   TripRow,
   TripStopRow,
 } from './database.types'
+import { localDateString } from './date'
 import { supabase } from './supabase'
 
 type Client = NonNullable<typeof supabase>
@@ -68,7 +69,7 @@ const memberColors = ['violet', 'coral', 'blue', 'green']
 
 export async function loadMyTrips(userId: string): Promise<MyTrip[]> {
   const client = requireSupabase()
-  const today = new Date().toISOString().slice(0, 10)
+  const today = localDateString()
   const memberships = unwrap(await client.from('trip_members').select('trip_id, role, active_until').eq('user_id', userId))
     .filter(({ active_until }) => active_until === null || active_until >= today)
   if (memberships.length === 0) return []
@@ -92,7 +93,7 @@ export async function loadTripWorkspace(tripId: string): Promise<TripWorkspace> 
   const stops = unwrap(stopResult)
   const payments = unwrap(paymentResult)
   const memberIds = memberships.map(({ user_id }) => user_id)
-  const [requestResult, splitResult, upiResult] = await Promise.all([
+  const [requestResult, splitResult, upiResult, memberProfileResult] = await Promise.all([
     client.from('trip_join_requests').select('*').eq('trip_id', tripId).eq('status', 'pending').order('requested_at'),
     expenses.length
       ? client.from('trip_expense_splits').select('*').in('expense_id', expenses.map(({ id }) => id))
@@ -100,15 +101,20 @@ export async function loadTripWorkspace(tripId: string): Promise<TripWorkspace> 
     memberIds.length
       ? client.from('profile_upi_ids').select('user_id, upi_id').in('user_id', memberIds)
       : Promise.resolve({ data: [] as ProfileUpiIdRow[], error: null }),
+    memberIds.length
+      ? client.from('profiles').select('*').in('id', memberIds)
+      : Promise.resolve({ data: [] as ProfileRow[], error: null }),
   ])
   const requests = unwrap(requestResult)
-  const profileIds = [...new Set([...memberIds, ...requests.map(({ user_id }) => user_id)])]
-  const profiles = profileIds.length
-    ? unwrap(await client.from('profiles').select('*').in('id', profileIds))
-    : []
   const splits = unwrap(splitResult)
 
-  const profileById = new Map<string, ProfileRow>(profiles.map((profile) => [profile.id, profile]))
+  const profileById = new Map<string, ProfileRow>(unwrap(memberProfileResult).map((profile) => [profile.id, profile]))
+  const missingRequesterIds = [...new Set(requests.map(({ user_id }) => user_id))]
+    .filter((userId) => !profileById.has(userId))
+  if (missingRequesterIds.length > 0) {
+    const requesterProfiles = unwrap(await client.from('profiles').select('*').in('id', missingRequesterIds))
+    requesterProfiles.forEach((profile) => profileById.set(profile.id, profile))
+  }
   const upiByUserId = new Map(unwrap(upiResult).map(({ user_id, upi_id }) => [user_id, upi_id]))
   const members: TripMember[] = memberships.map((member, index) => {
     const name = profileById.get(member.user_id)?.full_name || 'Trip member'
