@@ -1,7 +1,8 @@
-import { useEffect } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { divIcon } from 'leaflet'
 import { MapContainer, Marker, Polyline, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet'
 import type { MapPosition, RouteStop } from './lib/map-types'
+import { buildRouteSegments, fetchRoadRoute } from './lib/road-routing'
 import 'leaflet/dist/leaflet.css'
 
 export function RouteMap({
@@ -16,6 +17,29 @@ export function RouteMap({
   const mappedStops = stops.flatMap((stop, index) => (
     stop.coordinates ? [{ stop, sequence: index + 1 }] : []
   ))
+  const segments = useMemo(() => buildRouteSegments(stops), [stops])
+  const routeKey = JSON.stringify(segments.map(({ id, profile, positions: routePositions }) => [id, profile, routePositions]))
+  const [routeResult, setRouteResult] = useState<{ key: string; positions: Record<string, MapPosition[]> }>({ key: '', positions: {} })
+  const routedPositions = routeResult.key === routeKey ? routeResult.positions : {}
+
+  useEffect(() => {
+    let active = true
+    segments.forEach((segment) => {
+      if (!segment.profile) return
+      void fetchRoadRoute(segment.positions, segment.profile).then((route) => {
+        if (active && route) {
+          setRouteResult((current) => ({
+            key: routeKey,
+            positions: {
+              ...(current.key === routeKey ? current.positions : {}),
+              [segment.id]: route,
+            },
+          }))
+        }
+      })
+    })
+    return () => { active = false }
+  }, [routeKey, segments])
 
   return (
     <MapContainer
@@ -30,7 +54,15 @@ export function RouteMap({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <FitRouteMapToStops positions={positions} />
-      {positions.length > 1 && <Polyline positions={positions} pathOptions={{ color: '#4b3fd6', weight: 4, opacity: 0.8 }} />}
+      {segments.map((segment) => (
+        <Polyline
+          key={segment.id}
+          positions={routedPositions[segment.id] ?? segment.positions}
+          pathOptions={segment.profile && routedPositions[segment.id]
+            ? { color: '#4b3fd6', weight: 4, opacity: 0.86 }
+            : { color: '#81839a', weight: 2, opacity: 0.72, dashArray: '5 7' }}
+        />
+      ))}
       {mappedStops.map(({ stop, sequence }) => (
         <Marker
           icon={divIcon({

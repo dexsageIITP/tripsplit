@@ -65,6 +65,8 @@ interface Member {
   joinedAt: string
   activeFrom: string
   activeUntil: string | null
+  leftAt: string | null
+  lastLeftAt: string | null
   color: string
   upiId: string | null
 }
@@ -135,6 +137,7 @@ export interface TripDashboardProps {
   user: DashboardUser
   workspace: TripWorkspace
   onChangeTrip: () => void
+  onLeaveTrip: () => Promise<void>
   onSignOut: () => Promise<void>
   onRefresh: () => Promise<void>
   onAddExpense: (expense: Omit<Expense, 'id'>) => Promise<void>
@@ -185,6 +188,7 @@ function App({
   user,
   workspace,
   onChangeTrip,
+  onLeaveTrip,
   onSignOut,
   onRefresh,
   onAddExpense,
@@ -227,6 +231,8 @@ function App({
     joinedAt: member.joined_at,
     activeFrom: member.active_from,
     activeUntil: member.active_until,
+    leftAt: member.left_at,
+    lastLeftAt: member.last_left_at,
     color: member.color,
     upiId: member.upi_id,
   })), [workspace.members])
@@ -610,6 +616,7 @@ function App({
                 <PeoplePanel
                   members={members}
                   currentUserId={user.id}
+                  onLeaveTrip={onLeaveTrip}
                   isAdmin={isAdmin}
                   joinCode={workspace.trip.join_code}
                   requests={workspace.requests}
@@ -1059,12 +1066,16 @@ function RoutePanel({
       {positions.length > 0 && (
         <section className="route-map-card" aria-label="Trip route map">
           <div className="route-map-heading">
-            <div><h3>Follow the Route</h3><p>{trip.origin || stops[0]?.city} to {trip.destination || stops.at(-1)?.city} · {stops.length} route points</p></div>
+            <div><h3>Follow the Route</h3><p>{trip.origin || stops[0]?.city} to {trip.destination || stops.at(-1)?.city} · Road legs follow mapped roads</p></div>
             <span><MapPin size={14} /> Trip Map</span>
           </div>
           <Suspense fallback={<div className="route-map-loading" role="status">Loading route map…</div>}>
             <RouteMap defaultCenter={defaultMapCenter} positions={positions} stops={stops} />
           </Suspense>
+          <div className="route-map-legend" aria-label="Map route legend">
+            <span><i className="route-legend-line road" /> Road route</span>
+            <span><i className="route-legend-line direct" /> Transit or unavailable route</span>
+          </div>
         </section>
       )}
       {stops.length === 0 && <div className="route-empty">Your trip has no route points yet. {isAdmin ? 'Add the first stop below.' : 'Ask a trip admin to plan the route.'}</div>}
@@ -1520,6 +1531,7 @@ function PeoplePanel({
   onUpdateUpiId,
   onReviewRequest,
   onSetMemberActiveUntil,
+  onLeaveTrip,
   tripEndsOn,
   readOnly,
 }: {
@@ -1531,6 +1543,7 @@ function PeoplePanel({
   onUpdateUpiId: TripDashboardProps['onUpdateUpiId']
   onReviewRequest: TripDashboardProps['onReviewRequest']
   onSetMemberActiveUntil: TripDashboardProps['onSetMemberActiveUntil']
+  onLeaveTrip: TripDashboardProps['onLeaveTrip']
   tripEndsOn: string
   readOnly: boolean
 }) {
@@ -1540,6 +1553,8 @@ function PeoplePanel({
   const [upiId, setUpiId] = useState(() => members.find((member) => member.id === currentUserId)?.upiId ?? '')
   const [upiSaved, setUpiSaved] = useState(false)
   const [savingUpiId, setSavingUpiId] = useState(false)
+  const [confirmLeave, setConfirmLeave] = useState(false)
+  const [leaving, setLeaving] = useState(false)
 
   async function copyInvite(value: 'code' | 'link') {
     try {
@@ -1626,12 +1641,34 @@ function PeoplePanel({
             <span>{member.role} · Joined {routeDateTimeFormatter.format(new Date(member.joinedAt))}</span>
             {member.upiId && <small className="person-upi-id">{member.upiId}</small>}
           </div>
-          <span className={`member-status ${member.activeUntil && member.activeUntil < today ? 'inactive' : ''}`}><span /> {member.activeUntil && member.activeUntil < today ? `Left after ${shortDate(member.activeUntil)}` : 'Active'}</span>
+          <span className={`member-status ${member.leftAt || (member.activeUntil && member.activeUntil < today) ? 'inactive' : ''}`}><span /> {member.leftAt ? `Left on ${shortDate(member.leftAt.slice(0, 10))}` : member.activeUntil && member.activeUntil < today ? `Left after ${shortDate(member.activeUntil)}` : 'Active'}</span>
+          {!member.leftAt && member.lastLeftAt && <span className="member-history-note">Rejoined · Last left {shortDate(member.lastLeftAt.slice(0, 10))}</span>}
           {!readOnly && (isAdmin || member.id === currentUserId) && <MemberActivityEditor
             member={member}
             tripEndsOn={tripEndsOn}
             onSave={(activeUntil) => onSetMemberActiveUntil(member.id, activeUntil)}
           />}
+          {!readOnly && member.id === currentUserId && member.role === 'Member' && (
+            <div className="leave-trip-control">
+              {confirmLeave ? (
+                <>
+                  <p>Your expenses and payments stay saved. You can request to rejoin with the group code.</p>
+                  <button className="text-button" disabled={leaving} onClick={() => setConfirmLeave(false)} type="button">Cancel</button>
+                  <button
+                    className="member-leave-button confirm"
+                    disabled={leaving}
+                    onClick={() => {
+                      setLeaving(true)
+                      void onLeaveTrip().catch((caught: unknown) => setError(caught instanceof Error ? caught.message : 'Could not leave this trip.')).finally(() => setLeaving(false))
+                    }}
+                    type="button"
+                  >{leaving ? 'Leaving…' : 'Confirm Leave'}</button>
+                </>
+              ) : (
+                <button className="member-leave-button" onClick={() => setConfirmLeave(true)} type="button"><LogOut size={14} /> Leave Trip</button>
+              )}
+            </div>
+          )}
         </article>
       ))}
       {isAdmin && requests.length > 0 && (

@@ -70,8 +70,8 @@ const memberColors = ['violet', 'coral', 'blue', 'green']
 export async function loadMyTrips(userId: string): Promise<MyTrip[]> {
   const client = requireSupabase()
   const today = localDateString()
-  const memberships = unwrap(await client.from('trip_members').select('trip_id, role, active_until').eq('user_id', userId))
-    .filter(({ active_until }) => active_until === null || active_until >= today)
+  const memberships = unwrap(await client.from('trip_members').select('trip_id, role, active_until, left_at').eq('user_id', userId))
+    .filter(({ active_until, left_at }) => left_at === null && (active_until === null || active_until >= today))
   if (memberships.length === 0) return []
   const trips = unwrap(await client.from('trips').select('*').in('id', memberships.map(({ trip_id }) => trip_id)).order('starts_on'))
   const rolesByTrip = new Map(memberships.map(({ trip_id, role }) => [trip_id, role]))
@@ -194,6 +194,12 @@ export async function setTripMemberActiveUntil(tripId: string, userId: string, a
     p_user_id: userId,
     p_active_until: activeUntil,
   })
+  if (error) throw new Error(error.message)
+}
+
+export async function leaveTrip(tripId: string) {
+  const client = requireSupabase()
+  const { error } = await client.rpc('leave_trip', { p_trip_id: tripId })
   if (error) throw new Error(error.message)
 }
 

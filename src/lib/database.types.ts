@@ -38,6 +38,8 @@ export type TripMemberRow = {
   joined_at: string
   active_from: string
   active_until: string | null
+  left_at: string | null
+  last_left_at: string | null
 }
 
 export type JoinRequestRow = {
@@ -126,6 +128,7 @@ export interface Database {
         Returns: undefined
       }
       set_trip_member_active_until: { Args: { p_trip_id: string; p_user_id: string; p_active_until: string | null }; Returns: undefined }
+      leave_trip: { Args: { p_trip_id: string }; Returns: undefined }
       close_trip: { Args: { p_trip_id: string }; Returns: undefined }
       request_to_join: { Args: { p_join_code: string }; Returns: string }
       review_join_request: { Args: { p_request_id: string; p_approve: boolean }; Returns: undefined }

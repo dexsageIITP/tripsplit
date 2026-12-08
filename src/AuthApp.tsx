@@ -12,6 +12,7 @@ import {
   createTripPayment,
   createTrip,
   deleteTrip,
+  leaveTrip,
   loadMyTrips,
   loadTripWorkspace,
   requestToJoin,
@@ -455,7 +456,18 @@ function SignedInApp({ session }: { session: Session }) {
 
   async function handleJoin(code: string) {
     await requestToJoin(code)
-    setNotice('Request sent. A trip admin must approve it before you can access the trip.')
+    setNotice('Request sent. An admin must approve it. If you are rejoining, your existing trip history stays saved.')
+    await refreshTrips()
+  }
+
+  async function handleLeaveTrip() {
+    if (!workspace) return
+    await leaveTrip(workspace.trip.id)
+    workspaceRequestId.current += 1
+    setWorkspace(null)
+    setSelectedTripId('')
+    setError('')
+    setNotice('You left the trip. Your history is saved. Use its group code to request to rejoin.')
     await refreshTrips()
   }
 
@@ -607,6 +619,7 @@ function SignedInApp({ session }: { session: Session }) {
           user={user}
           workspace={workspace}
           onChangeTrip={changeTrip}
+          onLeaveTrip={handleLeaveTrip}
           onSignOut={handleSignOut}
           onRefresh={refreshWorkspace}
           onAddExpense={handleAddExpense}
