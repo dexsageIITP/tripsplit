@@ -97,12 +97,17 @@ const categoryIcon: Record<Category, string> = {
 const defaultMapCenter: [number, number] = [20.5937, 78.9629]
 const routeDateTimeFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium', timeStyle: 'short' })
 const shortDateFormatter = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric' })
+const memberDateFormatter = new Intl.DateTimeFormat('en', { dateStyle: 'medium' })
 
 function shortDate(date: string) {
   const [, month, day] = date.split('-')
   return shortDateFormatter.format(
     new Date(Number(date.slice(0, 4)), Number(month) - 1, Number(day), 12),
   )
+}
+
+function dateFromTimestamp(timestamp: string) {
+  return memberDateFormatter.format(new Date(timestamp))
 }
 
 function usePropSyncedState<Value>(source: Value) {
@@ -1556,6 +1561,18 @@ function PeoplePanel({
   const [confirmLeave, setConfirmLeave] = useState(false)
   const [leaving, setLeaving] = useState(false)
 
+  async function confirmLeaveTrip() {
+    setLeaving(true)
+    setError('')
+    try {
+      await onLeaveTrip()
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : 'Could not leave this trip.')
+    } finally {
+      setLeaving(false)
+    }
+  }
+
   async function copyInvite(value: 'code' | 'link') {
     try {
       if (value === 'code') {
@@ -1641,8 +1658,15 @@ function PeoplePanel({
             <span>{member.role} · Joined {routeDateTimeFormatter.format(new Date(member.joinedAt))}</span>
             {member.upiId && <small className="person-upi-id">{member.upiId}</small>}
           </div>
-          <span className={`member-status ${member.leftAt || (member.activeUntil && member.activeUntil < today) ? 'inactive' : ''}`}><span /> {member.leftAt ? `Left on ${shortDate(member.leftAt.slice(0, 10))}` : member.activeUntil && member.activeUntil < today ? `Left after ${shortDate(member.activeUntil)}` : 'Active'}</span>
-          {!member.leftAt && member.lastLeftAt && <span className="member-history-note">Rejoined · Last left {shortDate(member.lastLeftAt.slice(0, 10))}</span>}
+          <span className={`member-status ${member.leftAt || (member.activeUntil && member.activeUntil < today) ? 'inactive' : ''}`}>
+            <span />
+            {member.leftAt
+              ? `Left on ${dateFromTimestamp(member.leftAt)}`
+              : member.activeUntil && member.activeUntil < today
+                ? `Left after ${shortDate(member.activeUntil)}`
+                : 'Active'}
+          </span>
+          {!member.leftAt && member.lastLeftAt && <span className="member-history-note">Rejoined · Last left {dateFromTimestamp(member.lastLeftAt)}</span>}
           {!readOnly && (isAdmin || member.id === currentUserId) && <MemberActivityEditor
             member={member}
             tripEndsOn={tripEndsOn}
@@ -1652,15 +1676,12 @@ function PeoplePanel({
             <div className="leave-trip-control">
               {confirmLeave ? (
                 <>
-                  <p>Your expenses and payments stay saved. You can request to rejoin with the group code.</p>
+                  <p>You will lose access immediately. Your expenses and payments stay saved, and you can request to rejoin with the group code.</p>
                   <button className="text-button" disabled={leaving} onClick={() => setConfirmLeave(false)} type="button">Cancel</button>
                   <button
                     className="member-leave-button confirm"
                     disabled={leaving}
-                    onClick={() => {
-                      setLeaving(true)
-                      void onLeaveTrip().catch((caught: unknown) => setError(caught instanceof Error ? caught.message : 'Could not leave this trip.')).finally(() => setLeaving(false))
-                    }}
+                    onClick={() => void confirmLeaveTrip()}
                     type="button"
                   >{leaving ? 'Leaving…' : 'Confirm Leave'}</button>
                 </>

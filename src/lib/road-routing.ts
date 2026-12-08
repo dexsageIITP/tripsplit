@@ -15,7 +15,7 @@ let nextRoadRequestAt = 0
 function profileForMode(mode: string): RoadProfile | null {
   if (mode === 'bike') return 'bike'
   if (mode === 'walking') return 'foot'
-  if (['car_cab', 'bus', 'other'].includes(mode)) return 'car'
+  if (mode === 'car_cab' || mode === 'bus') return 'car'
   return null
 }
 
@@ -57,7 +57,7 @@ export function fetchRoadRoute(positions: MapPosition[], profile: RoadProfile): 
     nextRoadRequestAt = Date.now() + 1100
 
     try {
-      const response = await fetch(url)
+      const response = await fetch(url, { signal: AbortSignal.timeout(12_000) })
       if (!response.ok) return null
       const result: unknown = await response.json()
       if (!result || typeof result !== 'object' || !('routes' in result) || !Array.isArray(result.routes)) return null
@@ -77,5 +77,8 @@ export function fetchRoadRoute(positions: MapPosition[], profile: RoadProfile): 
   })
   roadRequestQueue = request.then(() => undefined, () => undefined)
   roadRouteCache.set(url, request)
+  void request.then((route) => {
+    if (!route && roadRouteCache.get(url) === request) roadRouteCache.delete(url)
+  })
   return request
 }
