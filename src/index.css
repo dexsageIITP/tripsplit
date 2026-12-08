@@ -44,6 +44,10 @@ textarea {
   font: inherit;
 }
 
+.title-period {
+  color: var(--accent-500);
+}
+
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,

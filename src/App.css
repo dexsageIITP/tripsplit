@@ -461,10 +461,6 @@ h1 {
   line-height: 1.15;
 }
 
-.title-period {
-  color: var(--accent-500);
-}
-
 .page-subtitle {
   color: #86849b;
   font-size: 11px;

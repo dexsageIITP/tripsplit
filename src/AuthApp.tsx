@@ -150,7 +150,7 @@ function HomeScreen({ onDemo, onPrefetchDemo, onUsage }: { onDemo: () => void; o
       <section className="home-card">
         <Brand />
         <div className="auth-eyebrow"><Compass size={14} /> YOUR ADVENTURE, AT A GLANCE</div>
-        <h1>Travel Together.<br />Settle Simply.</h1>
+        <h1>Travel Together<span className="title-period">.</span><br />Settle Simply<span className="title-period">.</span></h1>
         <p className="home-subtitle">Choose how you’d like to explore TripSplit.</p>
         <div className="mode-choice-grid">
           <button className="mode-choice demo-choice" onClick={onDemo} onFocus={onPrefetchDemo} onPointerEnter={onPrefetchDemo} type="button">
@@ -239,7 +239,7 @@ function AuthScreen({ onBack }: { onBack: () => void }) {
         <Brand />
         <button className="auth-back" onClick={onBack} type="button">← Back to Options</button>
         <div className="auth-eyebrow"><Compass size={14} /> YOUR ADVENTURE, AT A GLANCE</div>
-        <h1>{mode === 'login' ? 'Welcome Back.' : 'Make Room for More.'}</h1>
+        <h1>{mode === 'login' ? 'Welcome Back' : 'Make Room for More'}<span className="title-period">.</span></h1>
         <p className="auth-subtitle">{mode === 'login' ? 'Sign in to pick up where your crew left off.' : 'Create an account to start sharing trips.'}</p>
         {error && <p className="form-error" role="alert">{error}</p>}
         <button
