@@ -302,9 +302,11 @@
   cursor: pointer;
   display: inline-flex;
   font: inherit;
+  flex: 0 0 auto;
   min-height: 32px;
   padding: 4px 5px;
   transition: background-color 150ms ease, color 150ms ease;
+  white-space: nowrap;
 }
 
 .breadcrumb-link:hover {
