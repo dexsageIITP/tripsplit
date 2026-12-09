@@ -341,14 +341,6 @@
   width: 7px;
 }
 
-.demo-status {
-  color: #77758f;
-}
-
-.demo-status > span {
-  background: #e39b4d;
-}
-
 .icon-button {
   align-items: center;
   background: #fff;
@@ -1182,6 +1174,24 @@ h1 {
   gap: 12px;
   justify-content: space-between;
   padding: 16px;
+}
+
+.closed-readonly-info {
+  background: #faf9ff;
+  border-bottom: 1px solid #f1f0f5;
+  padding: 14px;
+}
+
+.closed-readonly-info strong {
+  color: #34314d;
+  font-size: 11px;
+}
+
+.closed-readonly-info p {
+  color: #858298;
+  font-size: 9px;
+  line-height: 1.5;
+  margin-top: 5px;
 }
 
 .upi-settings-card {
@@ -3140,13 +3150,6 @@ h1 {
 
   .top-actions {
     gap: 5px;
-  }
-
-  .demo-top-action {
-    font-size: 9px;
-    gap: 4px;
-    min-height: 44px;
-    padding: 0 8px;
   }
 }
 

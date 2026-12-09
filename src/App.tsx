@@ -184,9 +184,6 @@ export interface TripDashboardProps {
   onRespondToPayment: (paymentId: string, confirm: boolean) => Promise<void>
   onReviewRequest: (requestId: string, approve: boolean) => Promise<void>
   refreshing: boolean
-  demoMode?: boolean
-  onExitDemo?: () => void
-  onShowDemoSummary?: () => void
 }
 
 function App({
@@ -209,9 +206,6 @@ function App({
   onSetMemberActiveUntil,
   onCloseTrip,
   refreshing,
-  demoMode = false,
-  onExitDemo,
-  onShowDemoSummary,
 }: TripDashboardProps) {
   const [activeTab, setActiveTab] = useState<Tab>(workspace.trip.status === 'closed' ? 'balances' : 'expenses')
   const [isExpenseOpen, setExpenseOpen] = useState(false)
@@ -226,7 +220,6 @@ function App({
   const [spentOn, setSpentOn] = useState(workspace.trip.starts_on)
   const [paidBy, setPaidBy] = useState(user.id)
   const [dashboardError, setDashboardError] = useState('')
-  const [demoPayments, setDemoPayments] = useState<TripPayment[]>([])
   const currency = workspace.trip.currency
   const members = useMemo<Member[]>(() => workspace.members.map((member) => ({
     id: member.user_id,
@@ -265,22 +258,18 @@ function App({
     isFixed: expense.is_fixed,
     splitType: expense.split_type,
   })), [workspace.expenses])
-  const activePayments = useMemo(
-    () => demoMode ? [...workspace.payments, ...demoPayments] : workspace.payments,
-    [demoMode, demoPayments, workspace.payments],
-  )
   const memberWindows = useMemo(
     () => members.map(({ id, activeFrom, activeUntil }) => ({ id, activeFrom, activeUntil })),
     [members],
   )
   const memberIds = useMemo(() => members.map((member) => member.id), [members])
   const expenseBalances = useMemo(() => computeBalances(memberIds, expenses), [expenses, memberIds])
-  const paymentRows = useMemo(() => activePayments.map((payment) => ({
+  const paymentRows = useMemo(() => workspace.payments.map((payment) => ({
       payerId: payment.payer_user_id,
       payeeId: payment.payee_user_id,
       amountMinor: payment.amount_minor,
       status: payment.status,
-    })), [activePayments])
+    })), [workspace.payments])
   const balances = useMemo(() => ({
     ...expenseBalances,
     net: applyConfirmedPayments(expenseBalances.net, paymentRows),
@@ -294,31 +283,6 @@ function App({
     () => members.some((member) => member.id === user.id && member.role === 'Admin'),
     [members, user.id],
   )
-
-  function simulateDemoPayment(transfer: Transfer) {
-    const now = new Date().toISOString()
-    setDemoPayments((current) => [...current, {
-      id: `demo-payment-${crypto.randomUUID()}`,
-      trip_id: workspace.trip.id,
-      payer_user_id: transfer.from,
-      payee_user_id: transfer.to,
-      amount_minor: transfer.amountMinor,
-      status: 'confirmed',
-      created_at: now,
-      responded_at: now,
-    }])
-  }
-
-  function respondToPayment(paymentId: string, confirm: boolean) {
-    if (demoMode) {
-      const respondedAt = new Date().toISOString()
-      setDemoPayments((current) => current.map((payment) => payment.id === paymentId
-        ? { ...payment, status: confirm ? 'confirmed' : 'declined', responded_at: respondedAt }
-        : payment))
-      return Promise.resolve()
-    }
-    return onRespondToPayment(paymentId, confirm)
-  }
 
   function openExpenseForm() {
     setExpenseError('')
@@ -451,23 +415,15 @@ function App({
         <header className="topbar">
           <div className="breadcrumb"><button className="breadcrumb-link" onClick={onChangeTrip} type="button">My Trips</button><span className="crumb-slash">/</span><strong>{workspace.trip.name}</strong></div>
           <div className="top-actions">
-            {demoMode
-              ? <span className="demo-status">Public demo · sample data</span>
-              : <><span className="live-status"><span /> Shared trip · synced</span><button className="icon-button" disabled={refreshing} type="button" aria-label="Refresh trip" onClick={() => void onRefresh()}><RefreshCw size={17} /></button></>}
+            <span className="live-status"><span /> Shared trip · synced</span>
+            <button className="icon-button" disabled={refreshing} type="button" aria-label="Refresh trip" onClick={() => void onRefresh()}><RefreshCw size={17} /></button>
             <AccountInfoMenu
               email={user.email}
               name={currentUser?.name ?? user.user_metadata?.full_name ?? 'Traveler'}
               role={isAdmin ? 'Trip admin' : 'Trip member'}
               upiId={currentUser?.upiId}
             />
-            {demoMode ? (
-              <>
-                <button className="demo-top-action" onClick={onShowDemoSummary} type="button">Day 6 Summary <ArrowUpRight size={14} /></button>
-                <button className="demo-top-action secondary" onClick={onExitDemo} type="button">Exit Demo</button>
-              </>
-            ) : (
-              <button className="icon-button" type="button" aria-label="Sign Out" onClick={() => void onSignOut().catch((error: unknown) => setDashboardError(error instanceof Error ? error.message : 'Could not sign out.'))}><LogOut size={17} /></button>
-            )}
+            <button className="icon-button" type="button" aria-label="Sign Out" onClick={() => void onSignOut().catch((error: unknown) => setDashboardError(error instanceof Error ? error.message : 'Could not sign out.'))}><LogOut size={17} /></button>
             <button className="icon-button" type="button" aria-label="Trip Members" onClick={() => setActiveTab('people')}>
               <UsersRound size={18} />
             </button>
@@ -479,38 +435,13 @@ function App({
         </header>
 
         <div className="page-content">
-          {demoMode && (
-            <>
-              <section className="demo-announcement" aria-label="Demonstration mode information">
-                <div>
-                  <span className="demo-badge">DEMO · SAMPLE DATA</span>
-                  <strong>Rajasthan Sample Trip · Day 1-6</strong>
-                  <p>Sample profile: {user.email}. Trip edits are disabled; payment controls only simulate actions in this browser.</p>
-                </div>
-                <button className="primary-button" onClick={onShowDemoSummary} type="button">View Day 6 Summary <ArrowUpRight size={14} /></button>
-              </section>
-              <section className="demo-guide" aria-label="TripSplit feature guide">
-                {([
-                  { id: 'expenses', title: 'Expenses', detail: 'Three sample bills; late joiners skip earlier costs.', icon: ReceiptText },
-                  { id: 'route', title: 'Route & map', detail: 'Five stops, travel modes, and sample local tips.', icon: Route },
-                  { id: 'balances', title: 'Balances', detail: 'See each share and the suggested transfers.', icon: WalletCards },
-                  { id: 'people', title: 'People', detail: 'Explore roles and the recorded join dates.', icon: UsersRound },
-                ] as const).map(({ id, title, detail, icon: Icon }) => (
-                  <button className="demo-guide-item" key={id} onClick={() => setActiveTab(id)} type="button">
-                    <Icon size={16} />
-                    <span><strong>{title}</strong><small>{detail}</small></span>
-                  </button>
-                ))}
-              </section>
-            </>
-          )}
           <div className="page-title-row">
             <div>
               <div className="eyebrow"><Compass size={14} /> YOUR ADVENTURE, AT A GLANCE</div>
               <h1>{pageHeading}<span className="title-period">.</span></h1>
               <p className="page-subtitle">A little more exploring, a lot less keeping track.</p>
             </div>
-            {!demoMode && workspace.trip.status === 'active' && <button className="primary-button add-expense-top" onClick={openExpenseForm} type="button">
+            {workspace.trip.status === 'active' && <button className="primary-button add-expense-top" onClick={openExpenseForm} type="button">
               <Plus size={18} strokeWidth={2.5} /> Add Expense
             </button>}
           </div>
@@ -583,7 +514,7 @@ function App({
               {activeTab === 'route' && <RoutePanel
                 trip={workspace.trip}
                 stops={stops}
-                isAdmin={isAdmin && !demoMode && workspace.trip.status === 'active'}
+                isAdmin={isAdmin && workspace.trip.status === 'active'}
                 onAddStop={onAddStop}
                 onUpdateTripSettings={onUpdateTripSettings}
                 onUpdateTripStop={onUpdateTripStop}
@@ -605,15 +536,13 @@ function App({
                     balances={balances}
                     transfers={transfers}
                     members={members}
-                    payments={activePayments}
+                    payments={workspace.payments}
                     userId={user.id}
                     currency={currency}
                     onReportPayment={onReportPayment}
-                    onRespondToPayment={respondToPayment}
-                    onDemoPaymentAction={simulateDemoPayment}
+                    onRespondToPayment={onRespondToPayment}
                     onCloseTrip={onCloseTrip}
-                    canCloseTrip={isAdmin && workspace.trip.status === 'active' && !demoMode}
-                    demoMode={demoMode}
+                    canCloseTrip={isAdmin && workspace.trip.status === 'active'}
                   />
                 </>
               )}
@@ -628,7 +557,7 @@ function App({
                   onUpdateUpiId={onUpdateUpiId}
                   onReviewRequest={onReviewRequest}
                   onSetMemberActiveUntil={(memberId, activeUntil) => onSetMemberActiveUntil(memberId, activeUntil)}
-                  readOnly={demoMode || workspace.trip.status === 'closed'}
+                  readOnly={workspace.trip.status === 'closed'}
                   tripEndsOn={workspace.trip.ends_on}
                 />
               )}
@@ -1253,11 +1182,9 @@ function BalancePanel({
   userId,
   onReportPayment,
   onRespondToPayment,
-  onDemoPaymentAction,
   currency,
   onCloseTrip,
   canCloseTrip,
-  demoMode,
 }: {
   balances: ReturnType<typeof computeBalances>
   transfers: ReturnType<typeof simplifyDebts>
@@ -1266,11 +1193,9 @@ function BalancePanel({
   userId: string
   onReportPayment: (payeeUserId: string, amountMinor: number) => Promise<void>
   onRespondToPayment: (paymentId: string, confirm: boolean) => Promise<void>
-  onDemoPaymentAction: (transfer: Transfer) => void
   currency: string
   onCloseTrip: () => Promise<void>
   canCloseTrip: boolean
-  demoMode: boolean
 }) {
   const [paymentError, setPaymentError] = useState('')
   const [busyPaymentId, setBusyPaymentId] = useState('')
@@ -1332,49 +1257,7 @@ function BalancePanel({
             <div className="plan-transfer" key={`${transfer.from}-${transfer.to}`}>
               <span>{from?.name.split(' ')[0]} pays {to?.name.split(' ')[0]}</span>
               <strong>{formatMoney(transfer.amountMinor, currency)}</strong>
-              {demoMode ? (
-                <div className="demo-payment-controls">
-                  {pendingPayment ? (
-                    <>
-                      <button
-                        className="payment-action-button"
-                        disabled={busyPaymentId === pendingPayment.id}
-                        onClick={() => void runPaymentAction(
-                          pendingPayment.id,
-                          () => onRespondToPayment(pendingPayment.id, true),
-                        )}
-                        type="button"
-                      >
-                        {busyPaymentId === pendingPayment.id ? 'Saving…' : 'Confirm Received (Demo)'}
-                      </button>
-                      <button
-                        className="payment-action-button secondary"
-                        disabled={busyPaymentId === pendingPayment.id}
-                        onClick={() => void runPaymentAction(
-                          pendingPayment.id,
-                          () => onRespondToPayment(pendingPayment.id, false),
-                        )}
-                        type="button"
-                      >
-                        Not Received (Demo)
-                      </button>
-                    </>
-                  ) : (
-                    <button
-                      className="payment-action-button"
-                      disabled={busyPaymentId === `demo-receive-${transfer.from}-${transfer.to}`}
-                      onClick={() => void runPaymentAction(
-                        `demo-receive-${transfer.from}-${transfer.to}`,
-                        async () => { onDemoPaymentAction(transfer) },
-                      )}
-                      type="button"
-                    >
-                      Mark Received (Demo)
-                    </button>
-                  )}
-                  <small>As the recipient, Aman can mark this transfer received in the demo. No payment is made.</small>
-                </div>
-              ) : pendingPayment ? (
+              {pendingPayment ? (
                 canReceive ? (
                   <button
                     className="payment-action-button"
@@ -1424,10 +1307,10 @@ function BalancePanel({
             </div>
           )
         })}
-        {!demoMode && transfers.some((transfer) => transfer.from === userId) && (
+        {transfers.some((transfer) => transfer.from === userId) && (
           <p className="payment-disclaimer">Copy the recipient’s UPI ID and enter it in your UPI app to pay. Verify the recipient and amount before sending. After you send it, select “I’ve paid”; the recipient must confirm it before balances update. TripSplit does not verify bank transactions.</p>
         )}
-        {!demoMode && transfers.some((transfer) => transfer.to === userId) && (
+        {transfers.some((transfer) => transfer.to === userId) && (
           <p className="payment-disclaimer">Mark a transfer received only after checking your UPI app or bank. This manual confirmation updates the group balance; TripSplit cannot verify the transaction.</p>
         )}
       </div>
@@ -1610,9 +1493,9 @@ function PeoplePanel({
   return (
     <div className="people-list">
       {readOnly ? (
-        <section className="demo-readonly-info">
-          <strong>Sample Members and Join Dates</strong>
-          <p>This demonstration profile has no active invite code or payment account.</p>
+        <section className="closed-readonly-info">
+          <strong>Trip Closed</strong>
+          <p>This trip is closed. UPI settings, invite links, and membership changes are locked.</p>
         </section>
       ) : (
         <>

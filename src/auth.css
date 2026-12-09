@@ -430,19 +430,19 @@
   background: #f2f0fb;
 }
 
-.home-page {
+.auth-signin-page {
   padding-bottom: calc(72px + env(safe-area-inset-bottom));
   position: relative;
 }
 
-.home-footer {
+.auth-footer {
   bottom: max(14px, env(safe-area-inset-bottom));
   left: 50%;
   position: absolute;
   transform: translateX(-50%);
 }
 
-.home-github-link {
+.auth-github-link {
   align-items: center;
   color: #858298;
   display: inline-flex;
@@ -454,11 +454,11 @@
   white-space: nowrap;
 }
 
-.home-github-link:hover {
+.auth-github-link:hover {
   color: var(--brand-700);
 }
 
-.home-github-link:focus-visible {
+.auth-github-link:focus-visible {
   outline: 2px solid var(--brand-700);
   outline-offset: 3px;
   border-radius: 8px;
