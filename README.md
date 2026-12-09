@@ -29,28 +29,12 @@ TripSplit opens directly on the sign-in screen (with the GitHub repository link 
 
 ### 1. Direct Sign-In, Trip Creation & Crew Approvals
 
+![TripSplit Crew Invites, Approvals and Leave/Rejoin Flow](./docs/images/crew-invite-flow.svg)
+
 - **Instant Account Access:** Sign in with **Continue with Google** or email and password, with an optional **UPI ID** during sign-up.
 - **Trip Management:** Create trips with an **origin**, **destination**, **date range**, and **base currency** (`INR`, `USD`, `EUR`, `GBP`, `CAD`, `AUD`). Admins can update trip settings, close finished trips, or permanently delete trips.
 - **Invite Links & Group Codes:** Share a 10-character group code or `?join=CODE` link from **People**. Requesters track live approval status on **Your Trips**, and approved members join with an active date window.
 - **Leave & Rejoin Support:** Members can set a **Last Active Day** or leave an active trip while keeping past expense and payment history intact, then rejoin later via admin approval.
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'actorBkg': '#efedfc', 'actorBorder': '#4b3fd6', 'actorTextColor': '#14095e', 'signalColor': '#4b3fd6', 'noteBkgColor': '#fff8f1', 'noteBorderColor': '#ff8a2b'}}}%%
-sequenceDiagram
-    actor Admin as Trip Admin
-    actor Friend as Invited Traveler
-    participant App as TripSplit Web App
-    participant DB as Supabase RPCs
-
-    Admin->>App: Create Trip (origin, destination, dates, currency)
-    App->>DB: create_trip() generates unique join code
-    Admin-->>Friend: Shares invite link or group code
-    Friend->>App: Opens invite link and requests to join
-    App->>DB: request_to_join() records pending request
-    Admin->>App: Approves request in People tab
-    App->>DB: review_join_request() activates membership window
-    DB-->>Friend: Realtime update unlocks shared trip
-```
 
 ---
 
@@ -79,17 +63,6 @@ sequenceDiagram
 ### 4. Zero-Custody UPI Settlement Handshake
 
 ![TripSplit Two-Step Manual UPI Settlement Handshake](./docs/images/upi-settlement-flow.svg)
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#efedfc', 'primaryBorderColor': '#4b3fd6', 'primaryTextColor': '#14095e'}}}%%
-stateDiagram-v2
-    [*] --> Suggested: Settlement plan lists transfer
-    Suggested --> Pending: Payer clicks "I've Paid"
-    Pending --> Confirmed: Recipient clicks "Mark Received"
-    Pending --> Declined: Recipient clicks "Not Received"
-    Confirmed --> [*]: Outstanding balance reduced
-    Declined --> Suggested: Balance stays unchanged
-```
 
 > [!IMPORTANT]
 > **Privacy & Payment Safety:** TripSplit never asks for or stores a UPI PIN or payment-app password, and never processes bank transfers. Copying a UPI ID only puts the recipient's `name@bank` handle on your clipboard—always verify the recipient and amount inside your UPI app before paying.
