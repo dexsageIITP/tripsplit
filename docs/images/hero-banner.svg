@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#14095e"/>
+      <stop offset="55%" stop-color="#2d1fa8"/>
+      <stop offset="100%" stop-color="#4b3fd6"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffb366"/>
+      <stop offset="100%" stop-color="#ff7a18"/>
+    </linearGradient>
+    <linearGradient id="hill1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#3729b8"/>
+      <stop offset="100%" stop-color="#5c50e6"/>
+    </linearGradient>
+    <linearGradient id="hill2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#241787"/>
+      <stop offset="100%" stop-color="#4032c2"/>
+    </linearGradient>
+    <filter id="softShadow" x="-10%" y="-10%" width="120%" height="130%">
+      <feDropShadow dx="0" dy="10" stdDeviation="14" flood-color="#0b0538" flood-opacity="0.32"/>
+    </filter>
+  </defs>
+
+  <!-- Main Card -->
+  <rect width="1200" height="420" rx="28" fill="url(#sky)"/>
+
+  <!-- Decorative ambient glows -->
+  <circle cx="1030" cy="115" r="145" fill="#ff8a2b" fill-opacity="0.16"/>
+  <circle cx="170" cy="360" r="160" fill="#7c72ff" fill-opacity="0.18"/>
+
+  <!-- Stylized landscape on right -->
+  <circle cx="980" cy="145" r="54" fill="url(#sun)"/>
+  <path d="M 650 420 Q 790 270 930 350 T 1200 310 L 1200 420 Z" fill="url(#hill1)" fill-opacity="0.72"/>
+  <path d="M 590 420 Q 740 315 890 375 T 1200 355 L 1200 420 Z" fill="url(#hill2)" fill-opacity="0.9"/>
+
+  <!-- Winding dotted route path with glowing pins -->
+  <path d="M 700 345 C 760 280, 810 315, 865 250 C 915 190, 995 245, 1075 185" fill="none" stroke="#ffd2a6" stroke-width="4" stroke-dasharray="8 8" stroke-linecap="round"/>
+  <circle cx="700" cy="345" r="10" fill="#ffffff" stroke="#ff8a2b" stroke-width="4"/>
+  <circle cx="865" cy="250" r="11" fill="#ffffff" stroke="#4ade80" stroke-width="4"/>
+  <circle cx="1075" cy="185" r="12" fill="#ff8a2b" stroke="#ffffff" stroke-width="4"/>
+
+  <!-- Sparkle stars -->
+  <path d="M 810 105 L 814 117 L 826 121 L 814 125 L 810 137 L 806 125 L 794 121 L 806 117 Z" fill="#ffe1c2"/>
+  <path d="M 1110 85 L 1113 94 L 1122 97 L 1113 100 L 1110 109 L 1107 100 L 1098 97 L 1107 94 Z" fill="#c7c2ff"/>
+
+  <!-- Floating Mini UI Card 1: Balance -->
+  <g filter="url(#softShadow)">
+    <rect x="690" y="92" width="225" height="106" rx="18" fill="#ffffff"/>
+    <text x="712" y="120" fill="#858298" font-size="11" font-weight="800" letter-spacing="1.2">YOUR NET BALANCE</text>
+    <text x="712" y="158" fill="#15803d" font-size="30" font-weight="800">+₹4,900</text>
+    <rect x="712" y="168" width="134" height="18" rx="9" fill="#dcfce7"/>
+    <text x="779" y="181" text-anchor="middle" fill="#15803d" font-size="11" font-weight="700">3 transfers to settle</text>
+  </g>
+
+  <!-- Floating Mini UI Card 2: Expense Split -->
+  <g filter="url(#softShadow)">
+    <rect x="926" y="246" width="234" height="114" rx="18" fill="#ffffff"/>
+    <text x="946" y="274" fill="#4b3fd6" font-size="11" font-weight="800" letter-spacing="1.2">DATE-ELIGIBLE SPLIT</text>
+    <text x="946" y="300" fill="#14095e" font-size="17" font-weight="800">Jaipur Dinner · ₹2,400</text>
+    <text x="946" y="321" fill="#5d5b7a" font-size="12">Split 3 ways · Late joiner skipped</text>
+    <circle cx="958" cy="342" r="10" fill="#4b3fd6"/>
+    <circle cx="974" cy="342" r="10" fill="#ff8a2b"/>
+    <circle cx="990" cy="342" r="10" fill="#0ea5e9"/>
+    <text x="1010" y="346" fill="#15803d" font-size="12" font-weight="700">Exact paise</text>
+  </g>
+
+  <!-- Left Brand & Hero Copy -->
+  <rect x="58" y="54" width="44" height="44" rx="12" fill="#ffffff" fill-opacity="0.16" stroke="#ffffff" stroke-opacity="0.28"/>
+  <rect x="69" y="66" width="22" height="20" rx="4" fill="none" stroke="#ffffff" stroke-width="2.4"/>
+  <line x1="69" y1="73" x2="91" y2="73" stroke="#ffffff" stroke-width="2.2"/>
+  <text x="114" y="85" fill="#ffffff" font-size="28" font-weight="800" letter-spacing="-0.8">trip<tspan fill="#b8b2ff" font-weight="500">split</tspan></text>
+
+  <text x="58" y="158" fill="#ffffff" font-size="48" font-weight="800" letter-spacing="-1.5">Travel Together<tspan fill="#ff8a2b">.</tspan></text>
+  <text x="58" y="214" fill="#ffffff" font-size="48" font-weight="800" letter-spacing="-1.5">Settle Simply<tspan fill="#ff8a2b">.</tspan></text>
+
+  <text x="58" y="258" fill="#d9d5ff" font-size="18" font-weight="500">Plan multi-stop routes, split bills fairly by active trip dates,</text>
+  <text x="58" y="284" fill="#d9d5ff" font-size="18" font-weight="500">and settle group balances with two-step UPI confirmation.</text>
+
+  <!-- Feature Pills -->
+  <rect x="58" y="324" width="154" height="38" rx="19" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.24"/>
+  <text x="135" y="348" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Google &amp; Email Auth</text>
+
+  <rect x="224" y="324" width="154" height="38" rx="19" fill="#ffffff" fill-opacity="0.14" stroke="#ffffff" stroke-opacity="0.24"/>
+  <text x="301" y="348" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">OpenStreetMap Routes</text>
+
+  <rect x="390" y="324" width="144" height="38" rx="19" fill="#ff8a2b"/>
+  <text x="462" y="348" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">Realtime Sync</text>
+</svg>

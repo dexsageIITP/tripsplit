@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1160 430" width="1160" height="430" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <linearGradient id="rBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#f2fbf5"/>
+      <stop offset="100%" stop-color="#eef2ff"/>
+    </linearGradient>
+    <filter id="rSh" x="-5%" y="-5%" width="110%" height="114%">
+      <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#14095e" flood-opacity="0.08"/>
+    </filter>
+  </defs>
+
+  <rect width="1160" height="430" rx="24" fill="url(#rBg)"/>
+  <text x="40" y="48" fill="#14095e" font-size="24" font-weight="800">Multi-Stop Route Planner &amp; Live Map Engine</text>
+  <text x="40" y="72" fill="#5d5b7a" font-size="14">Admins insert, reorder, and geocode stops; Leaflet renders road legs via OSRM with straight-line fallbacks</text>
+
+  <!-- Stylized Map Preview Box -->
+  <g filter="url(#rSh)">
+    <rect x="40" y="102" width="640" height="292" rx="18" fill="#ffffff" stroke="#d8e7dc" stroke-width="1.5"/>
+  </g>
+  <rect x="56" y="118" width="608" height="222" rx="14" fill="#eef6ef"/>
+  <!-- Map grid lines -->
+  <path d="M 56 175 L 664 175 M 56 235 L 664 235 M 56 295 L 664 295 M 180 118 L 180 340 M 340 118 L 340 340 M 500 118 L 500 340" stroke="#dceadd" stroke-width="1.2"/>
+
+  <!-- Road route curve (solid violet) -->
+  <path d="M 120 278 C 175 268, 210 212, 278 205 C 335 198, 378 250, 446 226" fill="none" stroke="#4b3fd6" stroke-width="5" stroke-linecap="round"/>
+  <!-- Flight/Train dashed line -->
+  <path d="M 446 226 L 598 164" fill="none" stroke="#81839a" stroke-width="3.5" stroke-dasharray="7 7" stroke-linecap="round"/>
+
+  <!-- Stop Pins -->
+  <circle cx="120" cy="278" r="16" fill="#14095e" stroke="#ffffff" stroke-width="3"/>
+  <text x="120" y="283" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">1</text>
+  <rect x="78" y="302" width="84" height="24" rx="8" fill="#ffffff"/>
+  <text x="120" y="318" text-anchor="middle" fill="#14095e" font-size="12" font-weight="700">Origin</text>
+
+  <circle cx="278" cy="205" r="16" fill="#4b3fd6" stroke="#ffffff" stroke-width="3"/>
+  <text x="278" y="210" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">2</text>
+  <rect x="234" y="160" width="88" height="24" rx="8" fill="#ffffff"/>
+  <text x="278" y="176" text-anchor="middle" fill="#4b3fd6" font-size="12" font-weight="700">Stop (Cab)</text>
+
+  <circle cx="446" cy="226" r="16" fill="#4b3fd6" stroke="#ffffff" stroke-width="3"/>
+  <text x="446" y="231" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">3</text>
+  <rect x="396" y="250" width="100" height="24" rx="8" fill="#ffffff"/>
+  <text x="446" y="266" text-anchor="middle" fill="#4b3fd6" font-size="12" font-weight="700">Inserted Stop</text>
+
+  <circle cx="598" cy="164" r="16" fill="#ff8a2b" stroke="#ffffff" stroke-width="3"/>
+  <text x="598" y="169" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="800">4</text>
+  <rect x="546" y="190" width="104" height="24" rx="8" fill="#ffffff"/>
+  <text x="598" y="206" text-anchor="middle" fill="#c2410c" font-size="12" font-weight="700">Destination</text>
+
+  <!-- Legend -->
+  <line x1="68" y1="366" x2="104" y2="366" stroke="#4b3fd6" stroke-width="5" stroke-linecap="round"/>
+  <text x="114" y="370" fill="#14095e" font-size="12" font-weight="700">OSRM Road Route (Car, Cab, Bus, Bike, Walk)</text>
+  <line x1="408" y1="366" x2="444" y2="366" stroke="#81839a" stroke-width="3.5" stroke-dasharray="6 5"/>
+  <text x="454" y="370" fill="#5d5b7a" font-size="12" font-weight="700">Flight / Train / Fallback</text>
+
+  <!-- Right Feature Stack -->
+  <g filter="url(#rSh)">
+    <rect x="708" y="102" width="412" height="292" rx="18" fill="#ffffff" stroke="#e2dff2" stroke-width="1.5"/>
+  </g>
+  <text x="732" y="134" fill="#15803d" font-size="12" font-weight="800" letter-spacing="1.2">ITINERARY CAPABILITIES</text>
+
+  <rect x="732" y="152" width="364" height="50" rx="12" fill="#faf9ff" stroke="#e4e2f5"/>
+  <text x="748" y="174" fill="#14095e" font-size="14" font-weight="700">Insert &amp; Reorder Any Stop</text>
+  <text x="748" y="192" fill="#5d5b7a" font-size="12">Insert mid-route while keeping Origin &amp; Destination anchored</text>
+
+  <rect x="732" y="212" width="364" height="50" rx="12" fill="#faf9ff" stroke="#e4e2f5"/>
+  <text x="748" y="234" fill="#14095e" font-size="14" font-weight="700">Click-to-Pick Coordinates</text>
+  <text x="748" y="252" fill="#5d5b7a" font-size="12">Tap the map or type lat/lng; coordinates remain optional</text>
+
+  <rect x="732" y="272" width="364" height="50" rx="12" fill="#faf9ff" stroke="#e4e2f5"/>
+  <text x="748" y="294" fill="#14095e" font-size="14" font-weight="700">Arrival, Departure &amp; Stay Notes</text>
+  <text x="748" y="312" fill="#5d5b7a" font-size="12">Track leg transport mode, timestamps, and stay duration</text>
+
+  <rect x="732" y="332" width="364" height="44" rx="12" fill="#14095e"/>
+  <text x="914" y="359" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">Lazy-loaded TripMap keeps initial load fast</text>
+</svg>
