@@ -23,19 +23,6 @@ TripSplit opens directly on the sign-in screen (with the GitHub repository link 
 
 ![TripSplit End-to-End Flow and Production Stack](./docs/images/architecture-flow.svg)
 
-### Live System Flow
-
-```mermaid
-%%{init: {'theme': 'base', 'themeVariables': {'primaryColor': '#efedfc', 'primaryTextColor': '#14095e', 'primaryBorderColor': '#4b3fd6', 'lineColor': '#4b3fd6', 'secondaryColor': '#fff8f1', 'tertiaryColor': '#f2fbf5'}}}%%
-flowchart LR
-    A(["Traveler Browser / PWA"]) -->|OAuth or Email| B["Supabase Auth"]
-    A -->|Read via RLS| C[("PostgreSQL")]
-    A -->|Validated RPCs| C
-    C -->|Live Changes| D(("Realtime Channels"))
-    D -->|Auto Refresh| A
-    A -->|Tiles & Road Legs| E["OpenStreetMap & OSRM"]
-```
-
 ---
 
 ## Core Features at a Glance
